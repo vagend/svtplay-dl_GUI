@@ -44,6 +44,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-build.txt
 
+      - name: Test following shows (schedules, dates, VPN and proxies)
+        run: python ci/test_follow_logic.py
+
       - name: Build
         run: pyinstaller --noconfirm --clean svtplay-dl-gui.spec
 

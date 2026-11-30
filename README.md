@@ -83,39 +83,84 @@ so. Automatic downloads skip such episodes right away instead of trying them aga
 
 The app can download new episodes of a show by itself, for example every morning.
 
-1. Paste the show's link (the show's own page, not one episode's: on TV4 Play that's a
-   `tv4play.se/program/…` link). In the list of episodes that opens, tick **Follow this show**.
-   Tick any episodes you want now as well, then click the green button. Show links from SVT Play,
-   TV4 Play, UR Play, NRK TV and DR TV open the list by themselves; for other sites, turn on
-   **Whole series** first. TV4 Play also needs your TV4 login (see **TV4 Play** below).
-2. Click the **clock button** at the top of the window. Turn on **Check for new episodes**,
-   pick the days and the time, and click **Save schedule**.
+1. Paste the show's link: the show's own page, not one episode's (on TV4 Play that's a
+   `tv4play.se/program/…` link). Show links from SVT Play, TV4 Play, UR Play, NRK TV and DR TV open
+   the show window by themselves; for other sites, turn on **Whole series** first. TV4 Play also
+   needs your TV4 login (see **TV4 Play** above).
+2. Tick **Follow this show**. Under it you see where new episodes go, when the show is checked, for
+   how long and how; click **Change…** to set them (see below). Tick any episodes you want now as
+   well, then click the green button.
+   **A brand-new show with no episodes yet** opens the same window, saying "No episodes yet", with
+   Follow already ticked: its episodes are downloaded as they come out.
+3. If automatic downloads are off, the app asks to turn them on.
 
-At that time your computer starts the app without a window. It downloads any episodes that
+At each check time your computer starts the app without a window. It downloads the episodes that
 weren't there when you followed the show, then quits. Nothing is left running in between.
 
-**Each show has its own folder.** It starts as the Save-to folder you had when you followed it.
-To change it, click the folder under the show's name in the clock window. Quality, subtitles and
-format come from the settings at the bottom of the window.
+### Each show's own settings
+
+Set when you follow a show (**Change…**), or later with **Edit** next to it in the clock window:
+
+- **Save new episodes to:** its own folder. It starts as the Save-to folder.
+- **Check for episodes:** on the **usual schedule** (set once for all shows on the clock window's
+  **Schedule** tab), or on **its own days and times**, for example Mon and Thu at 21:00. A show
+  can have several times a day.
+- **Follow from / until:** a start date, and an end date or **Forever**. Before the start it isn't
+  checked; after the end it's marked ended and left alone.
+- **Connect through:** directly, or a VPN or proxy in another country (see below).
+
+Quality, subtitles and format come from the settings at the bottom of the window.
+
+### The clock window
+
+- **Shows:** every followed show with its schedule, dates, connection and folder, and when it was
+  last checked. **Get latest** makes the show's next check download its newest episode even though
+  it's already out (handy for testing); **Stop following** removes it.
+- **Schedule:** the usual schedule, and **every check in a week**: each day and time the computer
+  checks, and which shows (and VPNs) each check covers.
+- **VPN & proxies:** see below.
+- **History:** the last few checks and what they downloaded; **Show log** has the details.
+- **Check all now** checks every show that's being followed today, right away.
+
+### Shows from other countries: VPN and proxies
+
+A show that can only be watched from, say, Sweden can be checked through a Swedish connection.
+Add one on the **VPN & proxies** tab, pick its country, then choose it for the show (**Edit** >
+**Connect through**). Before checking those shows, the app sets up the connection, **checks that
+the internet really comes out in that country** (if not, the shows are skipped and the reason
+shown), checks them, and disconnects. Shows that use the same connection are checked together.
+
+- **A VPN app with a command line**, such as Mullvad (Mac and Windows) or NordVPN (Windows): the
+  app runs its connect and disconnect commands. Click **Mullvad VPN** or **NordVPN (Windows)** to
+  fill them in. `{cc}` becomes the country code and `{country}` its name. While it's connected,
+  your whole computer uses the VPN.
+- **A VPN app without a command line** (most of them): choose **I turn it on myself**. The app
+  can't switch it, but it checks the country first and skips the show rather than download from
+  the wrong place.
+- **A proxy** (SOCKS5 or HTTP, which many VPN services offer per country): only svtplay-dl's
+  traffic goes through it. Its password is hidden in the logs.
+
+**Test** connects, shows which country the internet came out in, and disconnects.
+
+### Good to know
 
 - The schedule is your computer's own. On a Mac it's a launchd job: macOS shows a notification
   that svtplay-dl GUI added a background item, and lists it under System Settings > General >
-  Login Items. On Windows it's a Task Scheduler task called "svtplay-dl GUI new episodes".
-- **Mac:** if the Mac is asleep at that time, the check runs when it wakes up. If it's shut down,
-  that check is skipped. A notification tells you what was downloaded.
+  Login Items. On Windows it's a Task Scheduler task called "svtplay-dl GUI new episodes". All
+  the check times of all shows are in that one job.
+- **Mac:** if the Mac is asleep at a check time, the check runs when it wakes up. If it's shut
+  down, that check is skipped. A notification tells you what was downloaded.
 - **Windows:** if the PC is off or asleep, the check runs as soon as it's back on and you're signed in.
 - Following a show counts every episode already out as seen, so checks only download episodes
-  published after that. To get the newest one that's already out, click **Get latest at next
-  check** next to the show; the next check downloads it.
-- **To test the schedule:** click **Get latest at next check**, set the schedule a few minutes
-  ahead, save it, and quit the app. At that time your computer starts it without a window and the
-  episode appears in the show's folder.
-- The clock button's window lists the shows you follow, the last few checks and what they
-  downloaded. **Check now** runs a check straight away, and **Show log** has the details.
+  published after that.
+- **To test the schedule:** click **Get latest** next to a show, give it its own time a few minutes
+  ahead, and quit the app. At that time your computer starts it without a window and the episode
+  appears in the show's folder.
 - If a show's folder is a network folder that isn't connected, that show is skipped and tried
-  again next time; the other shows still download. An episode that fails five checks in a row is skipped from then on.
-- **Before deleting the app on a Mac**, turn the schedule off in the clock window. On Windows,
-  uninstalling removes the task.
+  again next time; the other shows still download. An episode that fails five checks in a row is
+  skipped from then on; copy-protected ones are skipped at once.
+- **Before deleting the app on a Mac**, turn automatic downloads off in the clock window. On
+  Windows, uninstalling removes the task.
 
 ## Closing
 
@@ -135,7 +180,8 @@ them and quit. The power button at the top right does the same.
 - Location chip: shows which country your downloads appear to come from, e.g. through your VPN.
   Hover for details, click to check again. A browser-extension VPN doesn't cover downloads, so use
   the VPN's own app, or a proxy in Settings.
-- **Follow a show**: new episodes are downloaded automatically on a schedule (see above).
+- **Follow a show**: new episodes are downloaded automatically, each show on its own schedule,
+  dates, folder and (if needed) VPN or proxy (see above).
 - **Subfolder per series** switch at the bottom of the window: a series' episodes go in a folder named
   after the series, inside Save to. Movies and single programs go in a folder called "movies".
 - Settings: svtplay-dl location, file name pattern, overwrite, thumbnail,

@@ -97,6 +97,77 @@ main { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
 .prow .inlist { font-size: 11px; color: var(--warn); }
 .pcount { color: var(--muted); font-size: 13px; margin-right: auto; align-self: center; }
 .pfollow { padding: 2px 2px 0; align-self: flex-start; }
+.pfbox { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 12px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--surface-2); }
+.pfbox .pfollow { padding: 0; flex: 1 1 260px; }
+.pfsum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding-left: 25px; }
+.pempty { padding: 36px 20px; text-align: center; color: var(--muted); font-size: 13.5px; }
+.pempty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+.picker.noeps .ptools, .picker.noeps .seasons { display: none; }
+/* chips that sum up a followed show */
+.tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted); max-width: 100%; white-space: nowrap; }
+.tag .i { width: 13px; height: 13px; flex: none; }
+.tag span { overflow: hidden; text-overflow: ellipsis; }
+.tag.on { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
+.tag.warn { color: var(--warn); border-color: currentColor; background: var(--warn-soft); }
+button.tag { cursor: pointer; } button.tag:hover { border-color: var(--accent); }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent-text); font-weight: 600; cursor: pointer; font-size: 12.5px; }
+/* show editor */
+.radio { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; cursor: pointer; padding: 3px 0; }
+.radio small { flex-basis: 100%; padding-left: 21px; }
+.form .select select, .cform .select select { width: 100%; }
+.radio input { accent-color: var(--accent); margin: 0; }
+.radio small { color: var(--faint); }
+.ownbox { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 2px 24px; }
+.ownbox.off { opacity: .45; pointer-events: none; }
+.times { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.times .t { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 4px 0 10px; border-radius: 999px;
+  border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; font-size: 12.5px; }
+.times .t button { border: 0; background: none; color: inherit; cursor: pointer; width: 20px; height: 20px; border-radius: 50%; font-size: 14px; line-height: 1; }
+.times .t button:hover { background: rgba(0,0,0,.08); }
+.times input { height: 28px; width: auto; padding: 0 6px; }
+.times .btn { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.dates { flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+.dates .input { width: auto; height: 32px; }
+.dates input:disabled { opacity: .4; }
+/* automatic downloads window */
+.fhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--surface-2); }
+.fhead .fnote { margin: 0; flex: 1 1 260px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin: 14px 0 12px; overflow-x: auto; }
+.tabs button { border: 0; background: none; padding: 9px 12px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+.tabs button small { color: var(--faint); font-weight: 500; margin-left: 4px; }
+.tabpane[hidden] { display: none; }
+.frow .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.frow .acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.frow .acts .btn { height: 30px; font-size: 12.5px; padding: 0 10px; }
+.frow.ended { opacity: .6; }
+.weekt { width: 100%; border-collapse: collapse; font-size: 13px; }
+.weekt td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.weekt td.d { width: 46px; font-weight: 650; color: var(--muted); }
+.weekt td.t { width: 54px; font: 600 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.weekt tr.today td.d { color: var(--accent-text); }
+.weekt .via { color: var(--faint); font-size: 12px; }
+.weekt tr.newday td { border-top: 1px solid var(--border-strong); }
+.cform { display: grid; grid-template-columns: 140px 1fr; gap: 10px 14px; align-items: center; padding: 14px; margin-top: 10px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+.cform label.k { color: var(--muted); font-size: 13px; }
+.cform .help { grid-column: 2; margin-top: -4px; font-size: 12px; color: var(--faint); }
+.cform .full { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cform .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.cform .presets .btn { height: 28px; font-size: 12px; padding: 0 10px; }
+.crow { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.crow:last-child { border-bottom: 0; }
+.crow small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctest { font-size: 12.5px; }
+.ctest.ok { color: var(--accent-text); } .ctest.bad { color: var(--danger); }
+@media (max-width: 620px) {
+  .cform { grid-template-columns: 1fr; } .cform .help { grid-column: 1; }
+  .flist .frow { grid-template-columns: 1fr; } .flist .frow .pt { display: none; } .flist .frow .acts { flex-direction: row; flex-wrap: wrap; }
+}
 /* ---------- automatic downloads ---------- */
 #followBtn { position: relative; }
 #followBtn.on { color: var(--accent-text); }
@@ -466,7 +537,10 @@ pre.log { margin: 0; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monosp
       </div>
       <div class="seasons" id="pSeasons"></div>
       <div class="plist" id="pList"></div>
-      <label class="check pfollow"><input type="checkbox" id="pFollow"><span>Follow this show<small>Download new episodes automatically on a schedule. They're saved to the current Save-to folder; change it for this show with the clock button at the top.</small></span></label>
+      <div class="pfbox">
+        <label class="check pfollow"><input type="checkbox" id="pFollow"><span>Follow this show<small>Download new episodes automatically as they come out.</small></span></label>
+        <div class="pfsum" id="pFollowSum" hidden></div>
+      </div>
     </div>
     <div class="foot"><span class="pcount" id="pCount"></span>
       <button class="btn" data-close>Later</button>
@@ -477,32 +551,95 @@ pre.log { margin: 0; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monosp
 
 <!-- automatic downloads -->
 <div class="overlay" id="followDlg">
-  <div class="modal" style="width:min(680px,100%)">
+  <div class="modal" style="width:min(760px,100%)">
     <header><h3>Automatic downloads</h3><button class="icon-btn" data-close><svg class="i"><use href="#i-x"/></svg></button></header>
     <div class="content">
-      <p class="fnote" style="margin-top:0">New episodes of the shows you follow are downloaded on a schedule, each show to its own
-        folder (click a folder to change it), with the quality, subtitles and format chosen at the bottom of the window.
-        This app doesn't need to be open.</p>
-      <div class="fsec">Schedule</div>
-      <div class="fsched" id="f_sched">
-        <label class="switch"><input type="checkbox" id="f_on"> Check for new episodes</label>
-        <span class="days" id="f_days"></span>
-        <span class="attime">at <input class="input" type="time" id="f_time" value="07:00"></span>
-        <span class="spacer"></span>
-        <button class="btn primary" id="f_save" disabled>Save schedule</button>
+      <div class="fhead">
+        <label class="switch"><input type="checkbox" id="f_on"> <b>Automatic downloads</b></label>
+        <p class="fnote" id="f_status"></p>
       </div>
-      <p class="fnote" id="f_status"></p>
-      <div class="fsec">Shows you follow</div>
-      <div class="flist" id="f_list"></div>
-      <div class="fsec">Recent checks</div>
-      <div class="fruns" id="f_runs"></div>
+      <div class="tabs" id="f_tabs">
+        <button data-tab="shows" class="on">Shows<small id="t_shows"></small></button>
+        <button data-tab="sched">Schedule</button>
+        <button data-tab="conns">VPN &amp; proxies<small id="t_conns"></small></button>
+        <button data-tab="hist">History</button>
+      </div>
+      <div class="tabpane" id="tab_shows"><div class="flist" id="f_list"></div></div>
+      <div class="tabpane" id="tab_sched" hidden>
+        <div class="fsec" style="margin-top:0">Usual schedule</div>
+        <div class="fsched" id="f_sched">
+          <span class="days" id="f_days"></span>
+          <div class="times" id="f_times"></div>
+          <span class="spacer"></span>
+          <button class="btn primary" id="f_save" disabled>Save</button>
+        </div>
+        <p class="fnote">Shows check on these days and times unless you give a show its own (Edit on the show).</p>
+        <div class="fsec">Every check in a week</div>
+        <div id="f_week"></div>
+      </div>
+      <div class="tabpane" id="tab_conns" hidden>
+        <p class="fnote" style="margin-top:0">A show from another country can be checked through a VPN or proxy there. Pick one per show
+          (Edit on the show). Before checking those shows, the app connects, makes sure the internet really comes out in that
+          country, and disconnects afterwards. While it's connected, your whole computer uses the VPN.</p>
+        <div class="flist" id="c_list" style="margin-top:12px"></div>
+        <div style="margin-top:10px"><button class="btn" id="c_add"><svg class="i"><use href="#i-plus"/></svg>Add a VPN or proxy</button></div>
+        <div class="cform" id="c_form" hidden>
+          <label class="k" for="c_name">Name</label><input class="input" id="c_name" placeholder="e.g. Sweden VPN">
+          <label class="k" for="c_country">Country</label>
+          <div class="select"><select id="c_country"></select></div>
+          <div class="help">The app checks that the internet comes out here before checking the show, and skips it if not.</div>
+          <label class="k" for="c_kind">Kind</label>
+          <div class="select"><select id="c_kind"><option value="command">A VPN app (its command line)</option><option value="proxy">A proxy (SOCKS5 or HTTP)</option></select></div>
+          <label class="k c_cmd">Fill in for</label>
+          <div class="presets c_cmd"><button class="btn" data-preset="mullvad">Mullvad VPN</button><button class="btn" data-preset="nordwin">NordVPN (Windows)</button><button class="btn" data-preset="manual">I turn it on myself</button></div>
+          <label class="k c_cmd" for="c_connect">Connect command</label><input class="input c_cmd" id="c_connect" placeholder="e.g. mullvad relay set location {cc} && mullvad connect">
+          <label class="k c_cmd" for="c_disconnect">Disconnect command</label><input class="input c_cmd" id="c_disconnect" placeholder="e.g. mullvad disconnect (optional)">
+          <div class="help c_cmd">{cc} is replaced by the country code (se, no, dk…) and {country} by its name. VPN apps without a command line (most of them) can't be
+            switched by the app: leave the commands empty and just pick the country, so the app checks the VPN is on before it downloads.</div>
+          <label class="k c_proxy" for="c_proxy">Proxy address</label><input class="input c_proxy" id="c_proxy" placeholder="socks5://user:password@se.example.com:1080">
+          <div class="help c_proxy">Many VPN services also offer SOCKS5 proxies per country. Only svtplay-dl's traffic uses it, not the rest of the computer.</div>
+          <div class="full"><button class="btn" id="c_test">Test</button><span class="ctest" id="c_result"></span>
+            <span class="spacer" style="flex:1"></span><button class="btn ghost danger" id="c_del">Delete</button>
+            <button class="btn" id="c_cancel">Cancel</button><button class="btn primary" id="c_save">Save</button></div>
+        </div>
+      </div>
+      <div class="tabpane" id="tab_hist" hidden>
+        <div class="fruns" id="f_runs"></div>
+        <div style="margin-top:10px"><button class="btn ghost" id="f_log">Show log</button></div>
+      </div>
     </div>
     <div class="foot">
-      <button class="btn ghost" id="f_log">Show log</button>
-      <span class="spacer"></span>
-      <button class="btn" id="f_run"><svg class="i"><use href="#i-down"/></svg>Check now</button>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn" id="f_run"><svg class="i"><use href="#i-down"/></svg>Check all now</button>
       <button class="btn" data-close>Close</button>
     </div>
+  </div>
+</div>
+
+<!-- one followed show's settings -->
+<div class="overlay" id="showDlg">
+  <div class="modal" style="width:min(600px,100%)">
+    <header><h3 id="sdTitle">Follow settings</h3><button class="icon-btn" data-close><svg class="i"><use href="#i-x"/></svg></button></header>
+    <div class="content">
+      <div class="form">
+        <label class="k">Save new episodes to</label>
+        <div><button class="folder" id="sdFolder" title="Click to choose a folder"><svg class="i"><use href="#i-folder"/></svg><b id="sdFolderName"></b></button></div>
+        <label class="k" style="align-self:start;padding-top:4px">Check for episodes</label>
+        <div>
+          <label class="radio"><input type="radio" name="sdWhen" value="usual" id="sdUsualR"> On the usual schedule <small id="sdUsual"></small></label>
+          <label class="radio"><input type="radio" name="sdWhen" value="own" id="sdOwnR"> On its own days and times</label>
+          <div class="ownbox" id="sdOwn"><span class="days" id="sdDays"></span><div class="times" id="sdTimes"></div></div>
+        </div>
+        <label class="k">Follow</label>
+        <div class="inline dates">from <input class="input" type="date" id="sdStart"> until <input class="input" type="date" id="sdStop">
+          <label class="check" style="align-items:center"><input type="checkbox" id="sdForever"><span>Forever</span></label></div>
+        <div class="help">Before the start date it isn't checked; after the end date it stops (it stays in the list, marked ended).</div>
+        <label class="k" for="sdVia">Connect through</label>
+        <div class="inline"><div class="select" style="flex:1"><select id="sdVia"></select></div><button class="btn" id="sdConns">Manage…</button></div>
+        <div class="help" id="sdViaHelp"></div>
+      </div>
+    </div>
+    <div class="foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="sdSave">Save</button></div>
   </div>
 </div>
 
@@ -766,8 +903,14 @@ function autoOpenPicker() {
     }
   }
 }
+function newFollowOpts() { return { folder: state.settings.output_dir, when: null, start: "", stop: "", via: "" }; }
 function openPicker(id) {
-  if (picker.id !== id) { picker.id = id; picker.sel = new Set(); picker.last = null; picker.rows = new Map(); $("#pList").innerHTML = ""; }
+  if (picker.id !== id) {
+    picker.id = id; picker.sel = new Set(); picker.last = null; picker.rows = new Map(); $("#pList").innerHTML = "";
+    picker.fopts = newFollowOpts();
+    const it0 = pickItem();
+    $("#pFollow").checked = !!(it0 && !it0.episodes.length);   // nothing out yet: following is the point
+  }
   const it = pickItem(); if (!it) return;
   if (picker.sel.size === 0) it.episodes.forEach(ep => { if (!ep.inList) picker.sel.add(ep.url); });   // start with everything ticked
   openDlg("#pickDlg"); renderPicker(true);
@@ -776,9 +919,15 @@ function orderedEpisodes(it) { const eps = it.episodes.slice(); return picker.re
 function renderPicker(rebuild) {
   const it = pickItem();
   if (!it) { $("#pickDlg").classList.remove("open"); return; }
-  $("#pickTitle").textContent = `Choose episodes: ${it.title}`;
+  const empty = !it.episodes.length;
+  $("#pickDlg .picker").classList.toggle("noeps", empty);
+  $("#pickTitle").textContent = empty ? it.title : `Choose episodes: ${it.title}`;
   const list = $("#pList");
-  if (rebuild || list.childElementCount !== it.episodes.length) {
+  if (empty) {
+    if (!list.querySelector(".pempty")) list.innerHTML = `<div class="pempty"><b>No episodes yet</b>This show has nothing out yet.
+      Follow it and its episodes are downloaded automatically as they come out.</div>`;
+    picker.rows = new Map();
+  } else if (rebuild || list.childElementCount !== it.episodes.length || list.querySelector(".pempty")) {
     list.innerHTML = ""; picker.rows = new Map();
     for (const ep of orderedEpisodes(it)) {
       const row = document.createElement("div"); row.className = "prow";
@@ -815,8 +964,13 @@ function renderPicker(rebuild) {
   box.querySelectorAll("button").forEach(b => { const sn = +b.dataset.season; const eps = it.episodes.filter(e => e.season === sn);
     b.classList.toggle("on", eps.length && eps.every(e => picker.sel.has(e.url))); });
   const n = picker.sel.size;
-  $("#pCount").textContent = `${n} of ${it.episodes.length} selected`;
+  $("#pCount").textContent = empty ? "" : `${n} of ${it.episodes.length} selected`;
   const fol = $("#pFollow").checked;
+  const sum = $("#pFollowSum"); sum.hidden = !fol;
+  if (fol && state.follow) {
+    sum.innerHTML = showTags(picker.fopts || newFollowOpts(), "data-pfolder") + `<button class="linkbtn" id="pFollowEdit">Change…</button>`;
+  }
+  $("#pDiscard").textContent = empty ? "Discard" : "Discard series";
   $("#pAdd").textContent = n === 0 && fol ? "Follow show" : (n === 1 ? "Add 1 episode" : `Add ${n} episodes`) + (fol ? " and follow" : "");
   $("#pAdd").disabled = n === 0 && !fol;
 }
@@ -871,15 +1025,28 @@ $("#pRangeBtn").onclick = () => {
 };
 $("#pRange").addEventListener("keydown", e => { if (e.key === "Enter") $("#pRangeBtn").click(); });
 $("#pReverse").onclick = () => { picker.reversed = !picker.reversed; renderPicker(true); };
+$("#pFollowSum").onclick = async e => {
+  const it = pickItem(); if (!it) return;
+  if (e.target.closest("[data-pfolder]")) {
+    const r = await api("/api/pick_folder", { start: picker.fopts.folder });
+    if (r.folder) { picker.fopts.folder = r.folder; renderPicker(); }
+    return;
+  }
+  if (e.target.closest("#pFollowEdit"))
+    openShowEditor(it.title, picker.fopts, async o => { picker.fopts = o; renderPicker(); return true; });
+};
 $("#pAdd").onclick = async () => {
   const fol = $("#pFollow").checked;
-  const r = await api("/api/choose_episodes", { id: picker.id, urls: [...picker.sel], follow: fol });
+  const r = await api("/api/choose_episodes", { id: picker.id, urls: [...picker.sel], follow: fol, opts: fol ? picker.fopts : {} });
   if (!r.ok) return toast(r.message);
   $("#pickDlg").classList.remove("open"); $("#pFollow").checked = false;
   const added = r.added ? `Added ${r.added} episode${r.added === 1 ? "" : "s"}` : "";
-  toast(r.followed ? (added ? added + ". " : "") + "Following the show: new episodes will be downloaded automatically" : added);
+  toast(r.followed ? (added ? added + ". " : "") + "Following the show" : added);
   await refresh();
-  if (r.followed && !(state.follow.schedule || {}).enabled) openFollow(true);
+  if (r.warning) tell(r.warning);
+  if (r.followed && !(state.follow.schedule || {}).enabled && state.follow.supported && !state.follow.problem
+      && await ask("Automatic downloads are off, so nothing will be checked yet. Turn them on now?", "Turn on", "Not now")) await setEnabled(true);
+  if (r.followed) openFollow("shows");
 };
 $("#pFollow").onchange = () => renderPicker();
 $("#pDiscard").onclick = async () => { await api("/api/remove", { id: picker.id }); $("#pickDlg").classList.remove("open"); refresh(); };
@@ -1098,7 +1265,12 @@ $("#s_save").onclick = async () => {
 
 // ---------- automatic downloads ----------
 const DAY_NAMES = [["mon","Mon"],["tue","Tue"],["wed","Wed"],["thu","Thu"],["fri","Fri"],["sat","Sat"],["sun","Sun"]];
-const fdraft = { on: false, time: "07:00", days: new Set(), dirty: false };
+const ALL_DAYS = DAY_NAMES.map(d => d[0]);
+const COUNTRIES = [["SE","Sweden"],["NO","Norway"],["DK","Denmark"],["FI","Finland"],["IS","Iceland"],["GB","United Kingdom"],
+  ["IE","Ireland"],["DE","Germany"],["NL","Netherlands"],["FR","France"],["ES","Spain"],["IT","Italy"],["CH","Switzerland"],
+  ["US","United States"],["CA","Canada"],["AU","Australia"]];
+const cname = cc => (COUNTRIES.find(c => c[0] === cc) || [cc, cc])[1];
+const todayISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 function ago(ts) {
   if (!ts) return "never";
   const s = Date.now() / 1000 - ts;
@@ -1108,14 +1280,81 @@ function ago(ts) {
   const d = new Date(ts * 1000);
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
+function soon(ts) {
+  const d = new Date(ts * 1000), now = new Date(), tom = new Date(now.getTime() + 86400000);
+  const day = d.toDateString() === now.toDateString() ? "today" : d.toDateString() === tom.toDateString() ? "tomorrow"
+    : d.toLocaleDateString(undefined, { weekday: "long" });
+  return day + " at " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+function daysText(days) {
+  if (!days || !days.length || days.length === 7) return "Every day";
+  const k = days.join(",");
+  if (k === "mon,tue,wed,thu,fri") return "Weekdays";
+  if (k === "sat,sun") return "Weekends";
+  return days.map(d => DAY_NAMES.find(x => x[0] === d)[1]).join(", ");
+}
+const schedText = (days, times) => `${daysText(days)} ${times.join(", ")}`;
+function fmtDay(iso) { return new Date(iso + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: iso.slice(0, 4) === todayISO().slice(0, 4) ? undefined : "numeric" }); }
+function datesText(start, stop) {
+  if (start && start > todayISO()) return stop ? `${fmtDay(start)} – ${fmtDay(stop)}` : `From ${fmtDay(start)}, forever`;
+  return stop ? `Until ${fmtDay(stop)}` : "Forever";
+}
+function viaName(id) { const c = ((state.follow && state.follow.connections) || []).find(x => x.id === id); return c ? c.name + (c.country ? ` (${cname(c.country)})` : "") : ""; }
+function showTags(o, folderAttr) {
+  const u = state.follow.schedule;
+  const sched = o.when ? schedText(o.when.days, o.when.times) : `Usual schedule · ${schedText(u.days, u.times)}`;
+  return `<span class="tag${o.when ? " on" : ""}" title="When it's checked"><svg class="i"><use href="#i-clock"/></svg><span>${esc(sched)}</span></span>`
+    + `<span class="tag" title="Followed"><span>${esc(datesText(o.start, o.stop))}</span></span>`
+    + (o.via ? `<span class="tag on" title="Checked through"><span>Via ${esc(viaName(o.via))}</span></span>` : "")
+    + `<button class="tag" ${folderAttr || ""} title="Where new episodes are saved. Click to change."><svg class="i"><use href="#i-folder"/></svg><span>&lrm;${esc(o.folder)}&lrm;</span></button>`;
+}
+
+// days and times pickers, for the usual schedule and a show's own one
+function dayPicker(box, set, onChange) {
+  if (!box.childElementCount) box.innerHTML = DAY_NAMES.map(([k, l]) => `<button type="button" data-day="${k}">${l}</button>`).join("");
+  const paint = () => box.querySelectorAll("button").forEach(x => x.classList.toggle("on", set.has(x.dataset.day)));
+  box.onclick = e => {
+    const k = e.target.dataset && e.target.dataset.day; if (!k) return;
+    if (set.has(k)) { if (set.size > 1) set.delete(k); } else set.add(k);
+    paint(); onChange();
+  };
+  paint();
+}
+function timesEditor(box, list, onChange) {
+  const paint = () => {
+    box.innerHTML = list.map((t, i) => `<span class="t">${t}<button type="button" data-rm="${i}" title="Remove this time"${list.length < 2 ? " hidden" : ""}>×</button></span>`).join("")
+      + `<input class="input" type="time" value="19:00" title="Another time to check"><button type="button" class="btn" data-addt>+ Add this time</button>`;
+  };
+  box.onclick = e => {
+    const rm = e.target.dataset && e.target.dataset.rm;
+    if (rm !== undefined) { list.splice(+rm, 1); paint(); onChange(); return; }
+    if (e.target.closest("[data-addt]")) {
+      const v = box.querySelector("input").value;
+      if (v && !list.includes(v)) { list.push(v); list.sort(); paint(); onChange(); }
+    }
+  };
+  paint();
+}
+
+// ----- the Automatic downloads window -----
+const fdraft = { days: new Set(ALL_DAYS), times: ["07:00"], dirty: false };
+let ftab = "shows";
 function draftFromState() {
   const sc = (state.follow && state.follow.schedule) || {};
-  fdraft.on = !!sc.enabled; fdraft.time = sc.time || "07:00";
-  fdraft.days = new Set((sc.days && sc.days.length) ? sc.days : DAY_NAMES.map(d => d[0])); fdraft.dirty = false;
+  fdraft.days = new Set((sc.days && sc.days.length) ? sc.days : ALL_DAYS);
+  fdraft.times = (sc.times && sc.times.length) ? sc.times.slice() : ["07:00"]; fdraft.dirty = false;
+  dayPicker($("#f_days"), fdraft.days, () => { fdraft.dirty = true; renderFollow(); });
+  timesEditor($("#f_times"), fdraft.times, () => { fdraft.dirty = true; renderFollow(); });
 }
-function openFollow(suggestOn) {
-  draftFromState();
-  if (suggestOn && !fdraft.on && state.follow.supported && !state.follow.problem) { fdraft.on = true; fdraft.dirty = true; }
+function setTab(t) {
+  ftab = t;
+  $("#f_tabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  for (const x of ["shows", "sched", "conns", "hist"]) $("#tab_" + x).hidden = x !== t;
+}
+$("#f_tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); };
+function openFollow(tab) {
+  draftFromState(); closeConnForm();
+  setTab(tab || "shows");
   openDlg("#followDlg"); renderFollow(true);
 }
 function renderFollow(force) {
@@ -1123,63 +1362,102 @@ function renderFollow(force) {
   const b = $("#followBadge"); b.hidden = !f.shows.length; b.textContent = f.shows.length;
   $("#followBtn").classList.toggle("on", !!(f.schedule && f.schedule.enabled && f.shows.length));
   if (!$("#followDlg").classList.contains("open")) return;
-  // schedule
-  $("#f_on").checked = fdraft.on; $("#f_sched").classList.toggle("off", !fdraft.on);
-  if (document.activeElement !== $("#f_time")) $("#f_time").value = fdraft.time;
-  const days = $("#f_days");
-  if (!days.childElementCount) days.innerHTML = DAY_NAMES.map(([k, l]) => `<button data-day="${k}">${l}</button>`).join("");
-  days.querySelectorAll("button").forEach(x => x.classList.toggle("on", fdraft.days.has(x.dataset.day)));
-  $("#f_save").disabled = !fdraft.dirty;
-  $("#f_save").textContent = fdraft.dirty && !fdraft.on && f.schedule.enabled ? "Turn off" : "Save schedule";
-  const st = $("#f_status"), run = f.running, mac = state.platform === "mac";
+  const run = f.running, mac = state.platform === "mac";
+  // on/off and what happens next
+  $("#f_on").checked = !!f.schedule.enabled; $("#f_on").disabled = !f.supported || !!f.problem;
+  const st = $("#f_status");
   let txt = "", cls = "fnote";
   if (!f.supported) { txt = "Scheduled downloads work on Mac and Windows."; cls += " bad"; }
   else if (f.problem) { txt = f.problem; cls += " bad"; }
   else if (run) { txt = "Checking now" + (run.now ? ": " + run.now : "") + "…"; cls += " ok"; }
-  else if (fdraft.dirty) txt = fdraft.on ? "Press Save schedule to turn it on." : "Press Turn off to stop the automatic downloads.";
   else if (f.schedule.enabled) {
-    const dl = f.schedule.days && f.schedule.days.length ? f.schedule.days.map(d => DAY_NAMES.find(x => x[0] === d)[1]).join(", ") : "every day";
-    txt = `On: ${dl} at ${f.schedule.time}. ` + (mac ? "If your Mac is asleep then, it checks when it wakes up. If it's shut down, that check is skipped."
-                                                      : "If the PC is off or asleep then, it checks as soon as it's back on and you're signed in.");
-    if (!f.shows.length) txt += " You aren't following any shows yet.";
-  } else txt = "Off. Turn it on and pick a time to download new episodes automatically.";
+    txt = (f.next ? `On. Next check ${soon(f.next)}. ` : "On. ")
+      + (mac ? "If your Mac is asleep then, it checks when it wakes up." : "If the PC is off or asleep then, it checks when it's back on.");
+    if (!f.shows.length) txt = "On, but you aren't following any shows yet.";
+  } else txt = "Off: nothing is checked by itself. Turn it on to download new episodes on schedule (the app doesn't need to be open).";
   st.textContent = txt; st.className = cls;
   $("#f_run").disabled = !!run || !f.shows.length;
-  // shows
-  const key = JSON.stringify([f.shows, f.runs, !!run]);
+  $("#t_shows").textContent = f.shows.length || "";
+  $("#t_conns").textContent = f.connections.length || "";
+  // the usual schedule
+  $("#f_save").disabled = !fdraft.dirty;
+  const key = JSON.stringify([f.shows, f.runs, !!run, f.week, f.connections, f.schedule]);
   if (!force && $("#f_list").dataset.key === key) return;
   $("#f_list").dataset.key = key;
-  $("#f_list").innerHTML = f.shows.length ? f.shows.map(x => `
-    <div class="frow"><div class="pt" style="${x.thumb ? `background-image:url('${esc(x.thumb)}')` : ""}"></div>
-      <div class="ft"><b title="${esc(x.url)}">${esc(x.title)}</b>
-        ${x.lastError ? `<small class="bad">Last check failed: ${esc(x.lastError)}</small>`
-                      : `<small>Checked ${ago(x.lastChecked)} · last new episode ${x.lastNew ? ago(x.lastNew) : "not yet"}</small>`}
-        <div class="ff"><button data-ffolder="${esc(x.url)}" title="Where new episodes of this show are saved. Click to change."><svg class="i"><use href="#i-folder"/></svg><span>&lrm;${esc(x.folder)}&lrm;</span></button></div></div>
-      <span style="display:flex;gap:6px"><button class="btn${x.catchUp ? " primary" : ""}" data-flatest="${esc(x.url)}" ${run ? "disabled" : ""} title="${x.catchUp ? "Click to cancel." : "The next check, scheduled or Check now, downloads this show's newest episode even though it's already out. Skipped if it's already in the folder. Handy for testing the schedule."}">${x.catchUp ? "✓ Latest at next check" : "Get latest at next check"}</button>
-      <button class="btn ghost" data-unfollow="${esc(x.url)}">Stop following</button></span></div>`).join("")
-    : `<div class="fempty">You aren't following any shows. Paste a show's link above (the show's page, not one episode's), then tick <b>Follow this show</b> in the episode list that opens. If no list opens, turn on <b>Whole series</b> and add the link again.</div>`;
+  // shows
+  $("#f_list").innerHTML = f.shows.length ? f.shows.map((x, i) => {
+    const o = { folder: x.folder, when: x.own ? { days: x.days, times: x.times } : null, start: x.start, stop: x.stop, via: x.via };
+    let line;
+    if (x.state === "ended") line = `<small>Ended ${fmtDay(x.stop)}: not checked any more</small>`;
+    else if (x.state === "upcoming") line = `<small>Starts ${fmtDay(x.start)}</small>`;
+    else if (x.lastError) line = `<small class="bad">Last check failed: ${esc(x.lastError)}</small>`;
+    else line = `<small>Checked ${ago(x.lastChecked)} · last new episode ${x.lastNew ? ago(x.lastNew) : "not yet"}</small>`;
+    return `<div class="frow${x.state === "ended" ? " ended" : ""}"><div class="pt" style="${x.thumb ? `background-image:url('${esc(x.thumb)}')` : ""}"></div>
+      <div class="ft"><b title="${esc(x.url)}">${esc(x.title)}</b>${line}<div class="tags">${showTags(o, `data-ffolder="${esc(x.url)}"`)}</div></div>
+      <div class="acts"><button class="btn" data-fedit="${i}">Edit</button>
+        <button class="btn${x.catchUp ? " primary" : ""}" data-flatest="${esc(x.url)}" ${run || x.state !== "active" ? "disabled" : ""} title="${x.catchUp ? "Click to cancel." : "The next check of this show downloads its newest episode even though it's already out. Skipped if it's already in the folder. Handy for testing."}">${x.catchUp ? "✓ Latest next time" : "Get latest"}</button>
+        <button class="btn ghost" data-unfollow="${esc(x.url)}">Stop following</button></div></div>`;
+  }).join("")
+    : `<div class="fempty">You aren't following any shows. Paste a show's link above (the show's page, not one episode's). In the window that opens, tick <b>Follow this show</b>. That works for brand-new shows with no episodes yet too.</div>`;
+  // every check in a week
+  const today = DAY_NAMES[(new Date().getDay() + 6) % 7][0];
+  if (!f.week.length) $("#f_week").innerHTML = `<p class="fnote">Follow a show to see its checks here.</p>`;
+  else {
+    const rows = [];
+    for (const [k, l] of DAY_NAMES) {
+      const items = f.week.filter(w => w.day === k), cls = k === today ? " today" : "";
+      if (!items.length) rows.push(`<tr class="newday${cls}"><td class="d">${l}</td><td class="t">–</td><td class="via">No checks</td></tr>`);
+      items.forEach((w, i) => rows.push(`<tr class="${i ? "" : "newday"}${cls}"><td class="d">${i ? "" : l}</td><td class="t">${w.time}</td>
+        <td>${esc(w.shows.join(", "))}${w.via.length ? ` <span class="via">· via ${esc(w.via.join(", "))}</span>` : ""}</td></tr>`));
+    }
+    $("#f_week").innerHTML = (f.schedule.enabled ? "" : `<p class="fnote bad" style="margin:0 0 8px">Automatic downloads are off, so none of these run. Turn them on at the top.</p>`)
+      + `<table class="weekt">${rows.join("")}</table>`;
+  }
+  // connections
+  $("#c_list").innerHTML = f.connections.length ? f.connections.map(c => {
+    const used = f.shows.filter(x => x.via === c.id).length;
+    const what = c.kind === "proxy" ? "Proxy " + c.proxy.replace(/\/\/[^@/]+@/, "//…@") : (c.connect ? "VPN app: " + c.connect : "VPN you turn on yourself");
+    return `<div class="crow"><div><b>${esc(c.name)}</b> ${c.country ? `<span class="flagcode">${c.country}</span>` : ""}
+      <small>${esc(what)} · ${used ? `${used} show${used === 1 ? "" : "s"}` : "no shows use it"}</small></div>
+      <button class="btn" data-cedit="${esc(c.id)}">Edit</button></div>`;
+  }).join("") : `<div class="fempty">No VPNs or proxies yet. You only need one for shows that can only be watched from another country.</div>`;
+  // history
   $("#f_runs").innerHTML = f.runs.length ? f.runs.map(r => {
     const d = r.downloaded || [], e = r.errors || [];
-    const what = d.length ? `<b>${d.length} downloaded</b>: ${esc(d.map(x => x.file).join(", "))}` : "nothing new";
+    const what = d.length ? `<b>${d.length} downloaded</b>: ${esc(d.map(x => x.file).join(", "))}` : (r.checked === 0 ? "no shows were due" : "nothing new");
     return `<div>${ago(r.start)} · ${r.trigger === "manual" ? "Check now" : "scheduled"} · ${what}${e.length ? ` · <span class="bad">${esc(e.join("; "))}</span>` : ""}</div>`;
   }).join("") : `<div>No checks yet.</div>`;
 }
-$("#followBtn").onclick = () => openFollow(false);
-$("#f_on").onchange = () => { fdraft.on = $("#f_on").checked; fdraft.dirty = true; renderFollow(); };
-$("#f_time").oninput = () => { fdraft.time = $("#f_time").value || "07:00"; fdraft.dirty = true; renderFollow(); };
-$("#f_days").onclick = e => {
-  const k = e.target.dataset && e.target.dataset.day; if (!k) return;
-  if (fdraft.days.has(k)) { if (fdraft.days.size > 1) fdraft.days.delete(k); } else fdraft.days.add(k);
-  fdraft.dirty = true; renderFollow();
-};
+$("#followBtn").onclick = () => openFollow();
+async function setEnabled(on) {
+  const sc = state.follow.schedule;
+  const r = await api("/api/follow_schedule", { enabled: on, times: sc.times, days: sc.days });
+  if (!r.ok) tell(r.message);
+  await refresh(); renderFollow(true);
+  if (r.ok) toast(on ? "Automatic downloads are on" : "Automatic downloads are off");
+  return r.ok;
+}
+$("#f_on").onchange = () => setEnabled($("#f_on").checked);
 $("#f_save").onclick = async () => {
   $("#f_save").disabled = true;
-  const r = await api("/api/follow_schedule", { enabled: fdraft.on, time: fdraft.time, days: [...fdraft.days] });
+  const r = await api("/api/follow_schedule", { enabled: state.follow.schedule.enabled, times: fdraft.times, days: [...fdraft.days] });
   if (!r.ok) { $("#f_save").disabled = false; return tell(r.message); }
   await refresh(); draftFromState(); renderFollow(true);
-  toast(fdraft.on ? "Schedule saved" : "Automatic downloads are off");
+  toast("Usual schedule saved");
 };
 $("#f_list").onclick = async e => {
+  const f = state.follow;
+  const ed = e.target.closest("[data-fedit]");
+  if (ed) {
+    const x = f.shows[+ed.dataset.fedit]; if (!x) return;
+    const o = { folder: x.folder, when: x.own ? { days: x.days, times: x.times } : null, start: x.start, stop: x.stop, via: x.via };
+    return openShowEditor(x.title, o, async n => {
+      const r = await api("/api/follow_edit", { url: x.url, opts: n });
+      if (!r.ok) { toast(r.message); return false; }
+      if (r.message) tell(r.message);
+      await refresh(); renderFollow(true); toast("Saved"); return true;
+    });
+  }
   const fb = e.target.closest("[data-ffolder]");
   if (fb) {
     const r = await api("/api/follow_folder", { url: fb.dataset.ffolder });
@@ -1191,7 +1469,7 @@ $("#f_list").onclick = async e => {
   if (lb) {
     const r = await api("/api/follow_latest", { url: lb.dataset.flatest });
     if (!r.ok) return toast(r.message);
-    toast(r.on ? "The next check will download this show's newest episode. Click Check now, or wait for the schedule." : "Cancelled");
+    toast(r.on ? "The next check of this show downloads its newest episode. Click Check all now, or wait for its time." : "Cancelled");
     await refresh(); return renderFollow(true);
   }
   const u = e.target.closest("[data-unfollow]"); if (!u) return;
@@ -1201,12 +1479,117 @@ $("#f_list").onclick = async e => {
 $("#f_run").onclick = async () => {
   const r = await api("/api/follow_run", {});
   if (!r.ok) return toast(r.message);
-  toast("Checking for new episodes…"); setTimeout(refresh, 800);
+  toast("Checking every show now…"); setTimeout(refresh, 800);
 };
 $("#f_log").onclick = async () => {
   const r = await api("/api/follow_log", {});
   $("#logTitle").textContent = "Automatic downloads log";
   $("#logText").textContent = r.log.join("\n"); openDlg("#logDlg");
+};
+
+// ----- VPNs and proxies -----
+$("#c_country").innerHTML = `<option value="">Don't check the country</option>` + COUNTRIES.map(([c, n]) => `<option value="${c}">${n}</option>`).join("");
+let cedit = null;
+const PRESETS = {
+  mullvad: ["mullvad relay set location {cc} && mullvad connect", "mullvad disconnect"],
+  nordwin: ['"C:\\Program Files\\NordVPN\\nordvpn.exe" -c -g "{country}"', '"C:\\Program Files\\NordVPN\\nordvpn.exe" -d'],
+  manual: ["", ""],
+};
+function connKind() {
+  const proxy = $("#c_kind").value === "proxy";
+  document.querySelectorAll(".c_cmd").forEach(x => x.hidden = proxy);
+  document.querySelectorAll(".c_proxy").forEach(x => x.hidden = !proxy);
+}
+function openConnForm(c) {
+  cedit = c ? { ...c } : { id: "", name: "", kind: "command", country: "SE", proxy: "", connect: "", disconnect: "" };
+  $("#c_name").value = cedit.name; $("#c_kind").value = cedit.kind; $("#c_country").value = cedit.country;
+  $("#c_proxy").value = cedit.proxy; $("#c_connect").value = cedit.connect; $("#c_disconnect").value = cedit.disconnect;
+  $("#c_del").hidden = !cedit.id; $("#c_result").textContent = ""; $("#c_result").className = "ctest";
+  connKind(); $("#c_form").hidden = false; $("#c_add").hidden = true; $("#c_name").focus();
+}
+function closeConnForm() { $("#c_form").hidden = true; $("#c_add").hidden = false; cedit = null; }
+function connValue() {
+  return { id: cedit.id, name: $("#c_name").value.trim() || (cname($("#c_country").value) + " " + ($("#c_kind").value === "proxy" ? "proxy" : "VPN")).trim(),
+           kind: $("#c_kind").value, country: $("#c_country").value, proxy: $("#c_proxy").value.trim(),
+           connect: $("#c_connect").value.trim(), disconnect: $("#c_disconnect").value.trim() };
+}
+$("#c_add").onclick = () => openConnForm(null);
+$("#c_cancel").onclick = closeConnForm;
+$("#c_kind").onchange = connKind;
+$("#c_list").onclick = e => { const b = e.target.closest("[data-cedit]"); if (b) openConnForm(state.follow.connections.find(c => c.id === b.dataset.cedit)); };
+document.querySelector(".cform .presets").onclick = e => {
+  const b = e.target.closest("[data-preset]"); if (!b) return;
+  const [c, d] = PRESETS[b.dataset.preset]; $("#c_connect").value = c; $("#c_disconnect").value = d;
+  if (!$("#c_name").value.trim()) $("#c_name").value = b.dataset.preset === "manual" ? `${cname($("#c_country").value)} VPN` : `${b.textContent.replace(/ \(.*/, "")} ${cname($("#c_country").value)}`;
+};
+$("#c_test").onclick = async () => {
+  const v = connValue();
+  if (v.kind === "proxy" && !v.proxy) return toast("Fill in the proxy address first");
+  const btn = $("#c_test"), res = $("#c_result");
+  btn.disabled = true; res.className = "ctest"; res.textContent = v.kind === "command" && v.connect ? "Connecting and checking… this can take a minute" : "Checking…";
+  try {
+    const r = await api("/api/conn_test", { connection: v });
+    res.textContent = r.message; res.className = "ctest " + (r.ok ? "ok" : "bad");
+    if (!r.ok && r.log && r.log.length) res.title = r.log.join("\n");
+  } finally { btn.disabled = false; }
+};
+$("#c_save").onclick = async () => {
+  const v = connValue();
+  if (v.kind === "proxy" && !v.proxy) return toast("Fill in the proxy address");
+  const r = await api("/api/conn_save", { connection: v });
+  if (!r.ok) return toast(r.message);
+  closeConnForm(); await refresh(); renderFollow(true);
+  toast("Saved. Pick it for a show with Edit on the show (Shows tab).");
+};
+$("#c_del").onclick = async () => {
+  const used = state.follow.shows.filter(x => x.via === cedit.id).length;
+  if (!await ask(used ? `${used} show${used === 1 ? " uses" : "s use"} this. Delete it? They'll be checked without it.` : "Delete this connection?", "Delete")) return;
+  await api("/api/conn_delete", { id: cedit.id }); closeConnForm(); await refresh(); renderFollow(true);
+};
+
+// ----- one show's follow settings (from the episode window, or Edit on a followed show) -----
+const sd = { opts: null, onSave: null, days: new Set(), times: [] };
+function openShowEditor(title, opts, onSave) {
+  const f = state.follow, u = f.schedule;
+  sd.opts = JSON.parse(JSON.stringify(opts)); sd.onSave = onSave;
+  $("#sdTitle").textContent = "Follow: " + title;
+  $("#sdUsual").textContent = `(${schedText(u.days, u.times)}${u.enabled ? "" : ", automatic downloads are off"})`;
+  const own = !!opts.when;
+  sd.days = new Set(own && opts.when.days.length ? opts.when.days : (u.days.length ? u.days : ALL_DAYS));
+  sd.times = own ? opts.when.times.slice() : u.times.slice();
+  $("#sdOwnR").checked = own; $("#sdUsualR").checked = !own;
+  dayPicker($("#sdDays"), sd.days, () => {}); timesEditor($("#sdTimes"), sd.times, () => {});
+  $("#sdOwn").classList.toggle("off", !own);
+  $("#sdStart").value = opts.start || todayISO();
+  $("#sdStop").value = opts.stop || ""; $("#sdForever").checked = !opts.stop; $("#sdStop").disabled = !opts.stop;
+  $("#sdVia").innerHTML = `<option value="">Directly (no VPN or proxy)</option>`
+    + f.connections.map(c => `<option value="${esc(c.id)}">${esc(c.name)}${c.country ? " · " + esc(cname(c.country)) : ""}</option>`).join("");
+  $("#sdVia").value = opts.via || "";
+  $("#sdViaHelp").textContent = f.connections.length ? "For shows that can only be watched from another country."
+    : "For shows that can only be watched from another country: add a VPN or proxy with Manage.";
+  $("#sdFolderName").textContent = opts.folder; $("#sdFolder").title = opts.folder;
+  openDlg("#showDlg");
+}
+document.querySelectorAll('input[name="sdWhen"]').forEach(r => r.onchange = () => $("#sdOwn").classList.toggle("off", !$("#sdOwnR").checked));
+$("#sdForever").onchange = () => {
+  const on = $("#sdForever").checked; $("#sdStop").disabled = on;
+  if (on) $("#sdStop").value = "";
+  else if (!$("#sdStop").value) { const d = new Date(Date.now() + 56 * 86400000); $("#sdStop").value = d.toISOString().slice(0, 10); }
+};
+$("#sdFolder").onclick = async () => {
+  const r = await api("/api/pick_folder", { start: sd.opts.folder });
+  if (r.folder) { sd.opts.folder = r.folder; $("#sdFolderName").textContent = r.folder; $("#sdFolder").title = r.folder; }
+};
+$("#sdConns").onclick = () => { closeDlg($("#sdConns")); openFollow("conns"); openConnForm(null); };
+$("#sdSave").onclick = async () => {
+  const own = $("#sdOwnR").checked;
+  if (own && !sd.times.length) return toast("Add at least one time");
+  const stop = $("#sdForever").checked ? "" : $("#sdStop").value;
+  const start = $("#sdStart").value && $("#sdStart").value > todayISO() ? $("#sdStart").value : "";
+  if (stop && stop < (start || todayISO())) return toast("The end date is before the start");
+  const o = { folder: sd.opts.folder, when: own ? { days: [...sd.days].sort((a, b) => ALL_DAYS.indexOf(a) - ALL_DAYS.indexOf(b)), times: sd.times.slice() } : null,
+              start, stop, via: $("#sdVia").value };
+  if (await sd.onSave(o)) closeDlg($("#sdSave"));
 };
 
 startPolling();

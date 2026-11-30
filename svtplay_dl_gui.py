@@ -767,6 +767,9 @@ def is_show_page(url: str) -> bool:
 
 TOKEN_TROUBLE = "TV4 Play login"     # in every message about the TV4 token, so a scheduled run can tell
 PERMANENT = ("copy-protected (DRM)", "can't watch this one")   # no use trying these episodes again
+# messages that mean "something is wrong", not "this show has no episodes yet"
+BLOCKING = (TOKEN_TROUBLE, "copy-protected (DRM)", "can't watch this one", "only be watched from",
+            "doesn't support this site", "one episode's link", "a show's page")
 
 
 def explain(msg: str, settings: Optional[core.Settings] = None) -> str:
@@ -892,6 +895,7 @@ class Item:
             "quality": self.quality, "qualityOptions": options,
             "file": self.output_name,
             "episodes": self.episodes if self.status == "picking" else None,
+            "show": bool(getattr(self, "show_url", "")) and self.url == getattr(self, "show_url", ""),
         }
 
     def quality_args(self) -> Optional[list[str]]:
@@ -1271,7 +1275,7 @@ class App:
     def _fetch_qualities(self, it: Item) -> None:
         it.set("fetching")
         cmd = (self.svtplay_cmd + ["--list-quality"] + core.split_extra(self.settings.extra_args)
-               + core.site_args(self.settings, it.url) + [it.url])
+               + core.list_args(self.settings, it.url) + [it.url])
 
         def work():
             with self.fetch_slots:
@@ -1303,11 +1307,20 @@ class App:
     def _expand(self, url: str) -> None:
         holder = self._add_item(url, fetch=False)
         holder.show_url = url
+        self._search(holder)
+
+    def _search(self, holder: Item) -> None:
+        """Ask svtplay-dl for a show's episodes. The show link itself is never downloaded as a video
+        (svtplay-dl can't: "This mode is not supported anymore"). A show page with no episodes yet
+        still opens the show window, so it can be followed."""
+        url = holder.show_url
+        holder.url = url
         if not self.svtplay_cmd:
             return
         holder.set("expanding")
         cmd = self.svtplay_cmd + ["-A", "--get-url", "--get-only-episode-url"]
-        cmd += core.split_extra(self.settings.extra_args) + core.site_args(self.settings, url) + [url]
+        cmd += core.split_extra(self.settings.extra_args) + core.list_args(self.settings, url) + [url]
+        show_page = is_show_page(url)
 
         def work():
             rc, events, log = core.run_collect(cmd, timeout=300)
@@ -1318,17 +1331,27 @@ class App:
             errs = [explain(e.text, self.settings) for e in events if e.kind == "error"]
             if not found and not errs:
                 errs = [explain(e.text, self.settings) for e in events if e.kind == "warning"]
+            # Nothing found: a real show page that simply has no episodes yet, or a broken link / login problem?
+            meta = fetch_page_meta(url) if not found and show_page else {}
+            blocking = [e for e in errs if any(k in e for k in BLOCKING)]
+            empty_show = not found and show_page and bool(meta.get("title")) and not blocking
             with self.lock:
                 if holder not in self.items:
                     return
-                # A show page opens the picker even with one episode, so a new show can be followed.
-                if len(found) == 0 or (len(found) == 1 and not is_show_page(url)):
-                    holder.log = ["(episode search)"] + log
-                    if found:
-                        holder.url = found[0]
-                    holder.set("new", errs[-1] if errs and not found else
-                               ("No episodes found" if not found else "Only one episode found"),
-                               "error" if not found else "")
+                holder.log = ["(episode search)"] + log
+                if meta.get("title"):
+                    holder.page_title = clean_site_title(meta["title"])
+                if meta.get("image") and not holder.thumb:
+                    holder.thumb = meta["image"]
+                if not found and not empty_show:
+                    holder.set("error", errs[-1] if errs else
+                               "Couldn't find this show or video. Check the link, then click Try again.", "error")
+                    return
+                if len(found) == 1 and not show_page:
+                    # a link to one video after all
+                    holder.url = found[0]
+                    holder.show_url = ""
+                    holder.set("new", "")
                     if self.settings.fetch_qualities_on_add:
                         self._fetch_qualities(holder)
                     return
@@ -1338,9 +1361,9 @@ class App:
                     se, ep = season_episode(u)
                     holder.episodes.append({"n": n, "url": u, "title": "", "thumb": "", "season": se,
                                             "episode": ep, "inList": u in existing})
-                holder.log = ["(episode search)"] + log
                 order_episodes(holder.episodes)
-                holder.set("picking", f"{len(found)} episodes found" if len(found) != 1 else "1 episode found")
+                holder.set("picking", f"{len(found)} episodes found" if len(found) > 1 else
+                           ("1 episode found" if found else "No episodes yet: you can follow it"))
                 self._fetch_episode_meta(holder)
         threading.Thread(target=work, daemon=True).start()
 
@@ -1371,19 +1394,21 @@ class App:
         for ep in holder.episodes[:400]:
             threading.Thread(target=one, args=(ep,), daemon=True).start()
 
-    def choose_episodes(self, holder_id: int, urls: list, follow_show: bool = False) -> dict:
+    def choose_episodes(self, holder_id: int, urls: list, follow_show: bool = False, opts: Optional[dict] = None) -> dict:
         with self.lock:
             holder = self.find(holder_id)
             if not holder or holder.status != "picking":
                 return {"ok": False, "message": "That series is no longer waiting for a choice."}
             wanted = [ep for ep in holder.episodes if ep["url"] in set(urls)]
+            sched_err = ""
             if not wanted and not follow_show:
                 return {"ok": False, "message": "No episodes were selected."}
             if follow_show:
                 # Every episode there is now counts as seen: from here on only new ones are downloaded.
                 try:
-                    follow.follow(getattr(holder, "show_url", "") or holder.url, holder.page_title or holder.title,
-                                  holder.thumb, [ep["url"] for ep in holder.episodes], self.settings.output_dir)
+                    sched_err = follow.follow(getattr(holder, "show_url", "") or holder.url, holder.page_title or holder.title,
+                                              holder.thumb, [ep["url"] for ep in holder.episodes],
+                                              self.settings.output_dir, opts or {})
                 except OSError as e:
                     return {"ok": False, "message": f"Couldn't save the followed show: {e}"}
             idx = self.items.index(holder)
@@ -1404,20 +1429,39 @@ class App:
                     self._fetch_qualities(it)
                 new_items.append(it)
             self.items[idx:idx] = new_items
-            return {"ok": True, "added": len(new_items), "followed": bool(follow_show)}
+            res = {"ok": True, "added": len(new_items), "followed": bool(follow_show)}
+            if follow_show and sched_err:
+                res["warning"] = sched_err
+            return res
 
     # ----- followed shows and the schedule ----------------------------------------------
     def follow_state(self) -> dict:
         d = follow.load()
         run = follow.running()
-        sched = d.get("schedule") or {}
+        u = follow.usual(d)
+        titles = {x.get("url"): x.get("title") or x.get("url") for x in d["shows"]}
+        conns = {c["id"]: c for c in d.get("connections") or []}
+        shows = []
+        for x in d["shows"]:
+            w = follow.show_when(x, d)
+            shows.append({
+                "url": x.get("url"), "title": x.get("title") or x.get("url"), "thumb": x.get("thumb", ""),
+                "seen": len(x.get("seen") or []), "lastChecked": x.get("lastChecked", 0),
+                "lastNew": x.get("lastNew", 0), "lastError": x.get("lastError", ""),
+                "folder": x.get("folder") or self.settings.output_dir, "catchUp": bool(x.get("catchUp")),
+                "own": w["own"], "days": w["days"], "times": w["times"],
+                "start": x.get("start", ""), "stop": x.get("stop", ""), "state": follow.show_state(x),
+                "via": x.get("via", "") if x.get("via", "") in conns else "",
+            })
         return {
-            "shows": [{"url": x.get("url"), "title": x.get("title") or x.get("url"), "thumb": x.get("thumb", ""),
-                       "seen": len(x.get("seen") or []), "lastChecked": x.get("lastChecked", 0),
-                       "lastNew": x.get("lastNew", 0), "lastError": x.get("lastError", ""),
-                       "folder": x.get("folder") or self.settings.output_dir, "catchUp": bool(x.get("catchUp"))}
-                      for x in d["shows"]],
-            "schedule": sched,
+            "shows": shows,
+            "schedule": {**u, "time": u["times"][0]},
+            "week": [{**w, "shows": [titles.get(t, t) for t in w["shows"]],
+                      "via": [conns[v]["name"] for v in sorted({x.get("via") for x in d["shows"]
+                              if x.get("url") in w["shows"] and x.get("via") in conns})]}
+                     for w in follow.week(d)],
+            "next": follow.next_check(d) if u["enabled"] else 0,
+            "connections": list(conns.values()),
             "runs": (d.get("runs") or [])[-8:][::-1],
             "running": run,
             "supported": follow.supported(),
@@ -1427,8 +1471,11 @@ class App:
     def follow_run_now(self) -> dict:
         if follow.running():
             return {"ok": False, "message": "A check is already running."}
-        if not follow.load()["shows"]:
+        d = follow.load()
+        if not d["shows"]:
             return {"ok": False, "message": "You aren't following any shows yet."}
+        if not any(follow.show_state(x) == "active" for x in d["shows"]):
+            return {"ok": False, "message": "None of your shows is being followed today (check their dates)."}
         cmd = follow.program_args() + ["--manual"]
         try:
             subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -1441,6 +1488,10 @@ class App:
     # ----- queue -------------------------------------------------------------
     def enqueue(self, it: Item) -> None:
         if it.status in ACTIVE or it in self.waiting:
+            return
+        if getattr(it, "show_url", "") and it.url == it.show_url:   # a show: search again instead
+            if it.status != "expanding":
+                self._search(it)
             return
         it.set("waiting")
         self.waiting.append(it)
@@ -1488,8 +1539,30 @@ class App:
         if name == "tools_install":
             return self.updater.install()
         if name == "follow_schedule":
-            return follow.set_schedule(bool(data.get("enabled")), str(data.get("time", "07:00")),
-                                       list(data.get("days") or []))
+            times = data.get("times") or [str(data.get("time", "07:00"))]
+            return follow.set_schedule(bool(data.get("enabled")), list(times), list(data.get("days") or []))
+        if name == "follow_edit":
+            return follow.edit_show(str(data.get("url", "")), dict(data.get("opts") or {}))
+        if name == "pick_folder":   # a folder for one followed show (a native dialog: not under the lock)
+            return {"ok": True, "folder": choose_folder(str(data.get("start") or self.settings.output_dir)) or ""}
+        if name == "conn_save":
+            return {"ok": True, "connection": follow.save_connection(dict(data.get("connection") or {}))}
+        if name == "conn_delete":
+            follow.delete_connection(str(data.get("id", "")))
+            return {"ok": True}
+        if name == "conn_test":   # set it up, see which country the internet comes out in, undo it
+            if follow.running():
+                return {"ok": False, "message": "A check is running. Try again when it's finished."}
+            conn = follow.clean_connection(dict(data.get("connection") or {}))
+            lines: list = []
+            ok, err, proxy = connect(conn, self.settings, lines.append, wait=60)
+            loc = check_public_location(proxy) if ok else {}
+            disconnect(conn, lines.append)
+            if not ok:
+                return {"ok": False, "message": err, "log": lines}
+            where = COUNTRY_NAMES.get(loc.get("country", ""), loc.get("country")) or "an unknown country"
+            return {"ok": True, "message": f"Works: the internet came out in {where}"
+                    + (f" ({loc.get('org')})" if loc.get("org") else "") + ".", "log": lines}
         if name == "follow_folder":   # (a native dialog: not under the lock)
             url = str(data.get("url", ""))
             show = follow.find_show(follow.load(), url)
@@ -1563,7 +1636,7 @@ class App:
                 return self._save_settings(data.get("settings", {}))
             elif name == "choose_episodes":
                 result = self.choose_episodes(int(data.get("id", 0)), list(data.get("urls") or []),
-                                              bool(data.get("follow")))
+                                              bool(data.get("follow")), dict(data.get("opts") or {}))
                 self.pump()
                 return result
             elif name == "check_network":
@@ -1930,7 +2003,7 @@ class ScheduledApp:
 def find_episodes(cmd: list[str], settings: core.Settings, url: str) -> tuple[list[str], str, list[str]]:
     """The show's episode links as svtplay-dl lists them, oldest first when the numbers are known."""
     full = (cmd + ["-A", "--get-url", "--get-only-episode-url"] + core.split_extra(settings.extra_args)
-            + core.site_args(settings, url) + [url])
+            + core.list_args(settings, url) + [url])
     rc, events, log = core.run_collect(full, timeout=300)
     found: list[str] = []
     for e in events:
@@ -1948,6 +2021,72 @@ def find_episodes(cmd: list[str], settings: core.Settings, url: str) -> tuple[li
     if not all(e["episode"] is not None for e in eps):
         eps.reverse()   # svtplay-dl lists the newest first
     return [e["url"] for e in eps], "", log
+
+
+COUNTRY_NAMES = {"SE": "Sweden", "NO": "Norway", "DK": "Denmark", "FI": "Finland", "IS": "Iceland",
+                 "GB": "United Kingdom", "IE": "Ireland", "DE": "Germany", "NL": "Netherlands", "FR": "France",
+                 "ES": "Spain", "IT": "Italy", "CH": "Switzerland", "US": "United States", "CA": "Canada", "AU": "Australia"}
+VPN_PATH_EXTRA = ["/usr/local/bin", "/opt/homebrew/bin", "/Applications/Mullvad VPN.app/Contents/Resources",
+                  r"C:\Program Files\Mullvad VPN\resources", r"C:\Program Files\NordVPN"]
+
+
+def run_shell(command: str, conn: dict, timeout: float = 120) -> tuple[int, list[str]]:
+    """Run a connection's own command (e.g. a VPN app's command line). {cc} becomes its country code."""
+    cc = conn.get("country") or ""
+    command = (command.replace("{cc}", cc.lower()).replace("{CC}", cc)
+               .replace("{country}", COUNTRY_NAMES.get(cc, cc)))
+    env = core.clean_env()
+    env["PATH"] = os.pathsep.join([env.get("PATH", "")] + [p for p in VPN_PATH_EXTRA if os.path.isdir(p)])
+    try:
+        r = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=timeout, env=env,
+                           stdin=subprocess.DEVNULL, **core._popen_flags())
+        return r.returncode, (r.stdout + r.stderr).strip().splitlines()[-20:]
+    except subprocess.TimeoutExpired:
+        return -1, [f"didn't finish within {int(timeout)} seconds"]
+    except OSError as e:
+        return -1, [str(e)]
+
+
+def connect(conn: dict, settings: core.Settings, say=print, wait: float = 90) -> tuple[bool, str, str]:
+    """Set up a connection before checking its shows. Returns (ok, problem, proxy for svtplay-dl).
+    When the connection names a country, waits until the internet really appears to come from there."""
+    proxy = conn.get("proxy", "") if conn.get("kind") == "proxy" else settings.proxy
+    name = conn.get("name") or "the connection"
+    if conn.get("kind") == "command" and conn.get("connect"):
+        say(f"{name}: connecting ({core.hide_login(conn['connect'])})")
+        rc, lines = run_shell(conn["connect"], conn)
+        for l in lines:
+            say("    " + core.hide_login(l))
+        if rc != 0:
+            return False, f"Couldn't connect {name}: its command failed ({(lines or ['exit code ' + str(rc)])[-1]})", proxy
+    want = conn.get("country", "")
+    end = time.time() + (wait if conn.get("kind") == "command" else 0)
+    while True:
+        loc = check_public_location(proxy)
+        got = loc.get("country", "")
+        if not want and not loc.get("error"):
+            say(f"{name}: connected, appears to be in {got or 'an unknown country'} ({loc.get('ip', '')})")
+            return True, "", proxy
+        if want and got == want:
+            say(f"{name}: connected through {COUNTRY_NAMES.get(want, want)} ({loc.get('ip', '')} {loc.get('org', '')})")
+            return True, "", proxy
+        if time.time() >= end:
+            break
+        time.sleep(5)
+    if loc.get("error"):
+        if not want:
+            return True, "", proxy   # nothing to compare with: go ahead
+        return False, f"{name}: couldn't check where the connection comes out ({loc['error']})", proxy
+    return False, (f"{name} isn't coming out in {COUNTRY_NAMES.get(want, want)}: the internet appears to be in "
+                   f"{COUNTRY_NAMES.get(got, got) or 'an unknown country'}, so its shows were skipped this time"), proxy
+
+
+def disconnect(conn: dict, say=print) -> None:
+    if conn.get("kind") == "command" and conn.get("disconnect"):
+        say(f"{conn.get('name')}: disconnecting")
+        rc, lines = run_shell(conn["disconnect"], conn, timeout=60)
+        if rc != 0:
+            say(f"{conn.get('name')}: the disconnect command failed: {(lines or [''])[-1]}")
 
 
 def run_scheduled(trigger: str) -> int:
@@ -1979,14 +2118,14 @@ def run_scheduled(trigger: str) -> int:
             raise RuntimeError("svtplay-dl was not found. Open the app and check Settings.")
         app = ScheduledApp(settings, cmd)
         shutil.rmtree(app.stage_root, ignore_errors=True)   # left over from a run that was cut off
-        for show in follow.load()["shows"]:
+        def check_show(show: dict, proxy: str) -> None:
             url, title = show["url"], show.get("title") or show["url"]
             folder = show.get("folder") or settings.output_dir
-            app.settings = dataclasses.replace(settings, output_dir=folder)   # this show's own folder
+            # this show's own folder, and its connection's proxy if it has one
+            app.settings = dataclasses.replace(settings, output_dir=folder, proxy=proxy)
             follow.set_run_status(f"Checking {title}")
             say(f"{title}: looking for episodes ({url})")
-            found, err, log = find_episodes(cmd, settings, url)
-            run["checked"] += 1
+            found, err, log = find_episodes(cmd, app.settings, url)
             seen = set(show.get("seen") or [])
             latest = found[-int(show.get("catchUp") or 0):] if show.get("catchUp") else []   # "Get latest now"
             new = [u for u in found if u not in seen or u in latest]
@@ -2004,7 +2143,7 @@ def run_scheduled(trigger: str) -> int:
                     say("    " + l)
                 run["errors"].append(f"{title}: {err}")
                 note(lambda s: s.update(lastChecked=time.time(), lastError=err))
-                continue
+                return
             say(f"{title}: {len(found)} episodes, {len(new)} new")
             if new and not Path(folder).expanduser().is_dir():
                 # e.g. a network folder that isn't connected right now: try again at the next check
@@ -2012,7 +2151,7 @@ def run_scheduled(trigger: str) -> int:
                 say(f"{title}: {err}")
                 run["errors"].append(f"{title}: {err}")
                 note(lambda s: s.update(lastChecked=time.time(), lastError=err))
-                continue
+                return
             note(lambda s: s.update(lastChecked=time.time(), lastError="", catchUp=0))
             for ep_url in new[:follow.MAX_PER_SHOW]:
                 follow.set_run_status(f"Downloading {title}")
@@ -2052,6 +2191,38 @@ def run_scheduled(trigger: str) -> int:
                             s["seen"] = sorted(set(s.get("seen", [])) | {u})
                             f.pop(u, None)
                     note(failed)
+
+        d = follow.load()
+        if trigger == "manual":   # Check now: every show that is being followed today
+            shows = [x for x in d["shows"] if follow.show_state(x) == "active"]
+        else:
+            shows = follow.due_shows(d)
+        say(f"{len(shows)} of {len(d['shows'])} shows to check now")
+        # Shows without a connection first, then one connection at a time, so each is set up once.
+        groups: dict = {}
+        for x in shows:
+            groups.setdefault(x.get("via") if follow.find_connection(d, x.get("via") or "") else "", []).append(x)
+        for via in sorted(groups, key=lambda v: (v != "", v)):
+            conn = follow.find_connection(d, via) if via else None
+            proxy = settings.proxy
+            if conn:
+                follow.set_run_status(f"Connecting: {conn['name']}")
+                ok, err, proxy = connect(conn, settings, say)
+                if not ok:
+                    for x in groups[via]:
+                        t = x.get("title") or x["url"]
+                        run["errors"].append(f"{t}: {err}")
+                        follow.update(lambda dd, u=x["url"]: (follow.find_show(dd, u) or {}).update(
+                            lastChecked=time.time(), lastError=err))
+                    disconnect(conn, say)
+                    continue
+            try:
+                for x in groups[via]:
+                    check_show(x, proxy)
+                    run["checked"] += 1
+            finally:
+                if conn:
+                    disconnect(conn, say)
     except Exception as e:  # noqa: BLE001
         say(f"Stopped: {e}")
         run["errors"].append(str(e))

@@ -465,11 +465,22 @@ def is_tv4(url: str) -> bool:
     return host in ("tv4play.se", "tv4.se") or host.endswith((".tv4play.se", ".tv4.se"))
 
 
+def list_args(settings: Settings, url: str) -> list[str]:
+    """For the commands that only look (episode search, quality check): proxy and site login."""
+    a = ["--proxy", settings.proxy.strip()] if settings.proxy.strip() else []
+    return a + site_args(settings, url)
+
+
 def site_args(settings: Settings, url: str) -> list[str]:
     """Options that only go with links to one site: the TV4 Play login token."""
     if settings.tv4_token.strip() and is_tv4(url):
         return ["--token", settings.tv4_token.strip()]
     return []
+
+
+def hide_login(text: str) -> str:
+    """socks5://user:password@host:1080 -> socks5://<hidden>@host:1080"""
+    return re.sub(r"(\b[a-z][a-z0-9+.-]*://)[^/@\s]+@", r"\1<hidden>@", text)
 
 
 SECRET_OPTS = ("--token", "-p", "--password", "--cookies", "--http-header")
@@ -487,7 +498,7 @@ def shown(cmd: list[str]) -> str:
             hide = True
         elif any(a.startswith(o + "=") for o in SECRET_OPTS if o.startswith("--")):
             a = a.split("=", 1)[0] + "=<hidden>"
-        out.append(a)
+        out.append(hide_login(a))
     return " ".join(out)
 
 
