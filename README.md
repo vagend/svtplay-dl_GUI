@@ -170,6 +170,8 @@ them and quit. The power button at the top right does the same.
 ## Features
 
 - Paste one or many links (Paste button, ⌘V or Ctrl+V anywhere, Enter), or drag a link onto the window.
+- **Movies**: paste the movie's own page (no need to press play first and copy that link). It's
+  added as one download, ready to go.
 - **Whole series**: finds every episode of a show and lets you choose which to add:
   - tick episodes one by one, or shift-click to tick a run of them
   - type ranges like `1-5, 8, 12-`, a whole season like `S2`, or `S1E3-E8`

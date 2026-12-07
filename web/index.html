@@ -1080,6 +1080,7 @@ function makeCard(it) {
       <div class="select"><select class="q"></select></div>
       <div class="actions">
         <button class="icon-btn go" data-act="main"></button>
+        <button class="icon-btn" data-act="follow" title="Follow this show: download new episodes automatically" hidden>${icon("clock")}</button>
         <button class="icon-btn" data-act="reveal" title="Show file">${icon("folder")}</button>
         <button class="icon-btn" data-act="log" title="Show log">${icon("log")}</button>
         <button class="icon-btn" data-act="remove" title="Remove">${icon("x")}</button>
@@ -1135,6 +1136,7 @@ function updateCard(el, it) {
   if (main.dataset.mode !== mode + ic) { main.className = "icon-btn " + mode; main.innerHTML = icon(ic); main.dataset.mode = mode + ic; }
   main.title = label;
   main.disabled = it.status === "expanding";
+  el.querySelector('[data-act="follow"]').hidden = !it.followUrl;
   const rv = el.querySelector('[data-act="reveal"]');
   rv.hidden = !(it.status === "done" || it.status === "skipped");
   rv.title = "Show in " + fileManager();
@@ -1149,6 +1151,17 @@ async function cardAction(id, act, el) {
   } else if (act === "remove") {
     if (ACTIVE.has(el.dataset.status) && !await ask("This download is running. Stop it and remove it?", "Stop and remove")) return;
     await api("/api/remove", { id });
+  } else if (act === "follow") {
+    const it = state.items.find(x => x.id === id); if (!it) return;
+    return openShowEditor(it.title, newFollowOpts(), async o => {
+      const r = await api("/api/follow_item", { id, opts: o });
+      if (!r.ok) { toast(r.message); return false; }
+      toast("Following the show"); await refresh();
+      if (r.warning) tell(r.warning);
+      if (!(state.follow.schedule || {}).enabled && state.follow.supported && !state.follow.problem
+          && await ask("Automatic downloads are off, so nothing will be checked yet. Turn them on now?", "Turn on", "Not now")) await setEnabled(true);
+      return true;
+    });
   } else if (act === "reveal") {
     await api("/api/reveal", { id });
   } else if (act === "log") {

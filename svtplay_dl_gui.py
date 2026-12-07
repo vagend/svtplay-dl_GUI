@@ -896,6 +896,7 @@ class Item:
             "file": self.output_name,
             "episodes": self.episodes if self.status == "picking" else None,
             "show": bool(getattr(self, "show_url", "")) and self.url == getattr(self, "show_url", ""),
+            "followUrl": "" if getattr(self, "followed", False) else getattr(self, "follow_url", ""),
         }
 
     def quality_args(self) -> Optional[list[str]]:
@@ -1347,9 +1348,12 @@ class App:
                     holder.set("error", errs[-1] if errs else
                                "Couldn't find this show or video. Check the link, then click Try again.", "error")
                     return
-                if len(found) == 1 and not show_page:
-                    # a link to one video after all
+                if len(found) == 1:
+                    # One video: a movie (or a single program) on its own page, or a link to one video.
+                    # Ready to download straight away; a show with only its first episode out can
+                    # still be followed from the card.
                     holder.url = found[0]
+                    holder.follow_url = url if show_page else ""
                     holder.show_url = ""
                     holder.set("new", "")
                     if self.settings.fetch_qualities_on_add:
@@ -1541,6 +1545,19 @@ class App:
         if name == "follow_schedule":
             times = data.get("times") or [str(data.get("time", "07:00"))]
             return follow.set_schedule(bool(data.get("enabled")), list(times), list(data.get("days") or []))
+        if name == "follow_item":   # follow the show page a single-video card came from
+            with self.lock:
+                it = self.find(int(data.get("id", 0)))
+                if not it or not getattr(it, "follow_url", ""):
+                    return {"ok": False, "message": "That show can't be followed from here."}
+                args = (it.follow_url, it.page_title or it.title, it.thumb, [it.url])
+            try:
+                err = follow.follow(*args, self.settings.output_dir, dict(data.get("opts") or {}))
+            except OSError as e:
+                return {"ok": False, "message": f"Couldn't save the followed show: {e}"}
+            with self.lock:
+                it.followed = True
+            return {"ok": True, "warning": err} if err else {"ok": True}
         if name == "follow_edit":
             return follow.edit_show(str(data.get("url", "")), dict(data.get("opts") or {}))
         if name == "pick_folder":   # a folder for one followed show (a native dialog: not under the lock)
