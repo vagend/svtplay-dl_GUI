@@ -212,7 +212,59 @@ button.tag { cursor: pointer; } button.tag:hover { border-color: var(--accent); 
 
 .addbox { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   box-shadow: var(--shadow); padding: 10px; }
+.addbox { position: relative; }
 .addrow { display: flex; gap: 8px; }
+/* recent links under the link box */
+.recent { position: absolute; left: 10px; top: 60px; width: min(680px, calc(100% - 20px)); z-index: 15; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); overflow: hidden; }
+.recent .rhead { display: flex; align-items: center; padding: 9px 14px 5px; font-size: 11.5px; font-weight: 650; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--muted); }
+.recent .rhead button { margin-left: auto; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: 12.5px;
+  font-weight: 600; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.rlist { max-height: 340px; overflow: auto; }
+.ritem { display: flex; align-items: center; gap: 12px; padding: 8px 14px; cursor: pointer; }
+.ritem.on, .ritem:hover { background: var(--surface-2); }
+.ritem .rthumb { width: 54px; height: 31px; flex: none; border-radius: 6px; background: var(--track) center / cover no-repeat; }
+.ritem .rtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ritem .rtext b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ritem .rtext small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ritem .rwhen { font-size: 12px; color: var(--muted); flex: none; }
+.ritem .rx { width: 26px; height: 26px; flex: none; border: 0; background: none; color: var(--muted); border-radius: 6px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.ritem .rx:hover { background: var(--border); color: var(--text); }
+.ritem .rx .i { width: 14px; height: 14px; }
+.ritem .rtag { font-size: 12px; font-weight: 600; color: var(--accent-text); flex: none; }
+.rempty { padding: 6px 14px 12px; font-size: 13px; color: var(--muted); }
+/* "followed shows won't be checked" and "what's new" */
+.qhead { display: flex; gap: 14px; align-items: flex-start; padding: 22px 22px 4px; }
+.qicon { width: 40px; height: 40px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  background: var(--warn-soft); color: var(--warn); }
+.qicon.ok { background: var(--accent-soft); color: var(--accent-text); }
+.qicon .i { width: 22px; height: 22px; }
+.qhead h3 { margin: 0 0 6px; font-size: 18px; font-weight: 650; }
+.qhead p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.qlist { margin: 14px 22px 0; border: 1px solid var(--border); border-radius: 12px; overflow: auto; }
+.qrow { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.qrow:last-child { border-bottom: 0; }
+.qrow div { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.qrow b { font-size: 13.5px; font-weight: 600; }
+.qrow span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.qrow .btn { height: 32px; padding: 0 12px; font-size: 13px; flex: none; }
+.qnext { margin: 12px 22px 0; font-size: 12.5px; color: var(--muted); }
+.news { max-height: 340px; }
+.news .rel { padding: 13px 16px; }
+.news .rel + .rel { border-top: 1px solid var(--border); }
+.news .rel .v { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.news .rel .v b { font-size: 14px; }
+.news .rel .v small { font-size: 12.5px; color: var(--muted); }
+.news .rel .v em { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--accent-text); background: var(--accent-soft);
+  border-radius: 999px; padding: 2px 8px; }
+.news ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; }
+.news li { margin: 0 0 4px; }
+.news .none { padding: 16px; font-size: 13.5px; color: var(--muted); }
+.qfoot { display: flex; align-items: center; gap: 8px; padding: 18px 22px 20px; flex-wrap: wrap; }
+.qfoot .spacer { flex: 1; }
+.qfoot a { font-size: 13.5px; font-weight: 600; color: var(--accent-text); }
 .url { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 44px;
   background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
 .url:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--surface); }
@@ -419,6 +471,10 @@ pre.log { margin: 0; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monosp
       <button class="btn big" id="pasteBtn" title="Paste from clipboard"><svg class="i"><use href="#i-paste"/></svg>Paste</button>
       <button class="btn big primary" id="addBtn"><svg class="i"><use href="#i-plus"/></svg>Add</button>
     </div>
+    <div class="recent" id="recent" hidden>
+      <div class="rhead">Recent links<button id="recentClear" type="button">Clear</button></div>
+      <div class="rlist" id="recentList" role="listbox" aria-label="Recent links"></div>
+    </div>
     <div class="addopts">
       <label class="switch"><input type="checkbox" id="series"> Whole series: pick episodes from the whole show</label>
       <span class="hint">Tip: press <kbd id="pasteKey">⌘V</kbd> anywhere, or drop a link on the window</span>
@@ -604,6 +660,9 @@ pre.log { margin: 0; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monosp
         </div>
       </div>
       <div class="tabpane" id="tab_hist" hidden>
+        <div class="fsec" style="margin-top:0;display:flex">Recent links<button class="btn ghost" id="f_rclear" style="margin-left:auto;height:22px;padding:0 6px;font-size:12px;text-transform:none;letter-spacing:0">Clear</button></div>
+        <div class="flist" id="f_recent"></div>
+        <div class="fsec">Checks</div>
         <div class="fruns" id="f_runs"></div>
         <div style="margin-top:10px"><button class="btn ghost" id="f_log">Show log</button></div>
       </div>
@@ -649,6 +708,30 @@ pre.log { margin: 0; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monosp
     <header><h3 id="updTitle">Updating svtplay-dl</h3></header>
     <div class="content"><pre class="log" id="updLog"></pre><p class="result" id="updResult"></p></div>
     <div class="foot"><button class="btn primary" id="updClose" disabled>Close</button></div>
+  </div>
+</div>
+
+<!-- quitting while followed shows wouldn't be checked -->
+<div class="overlay" id="quitDlg" style="z-index:25">
+  <div class="modal" style="width:min(580px,100%)" role="dialog" aria-labelledby="qTitle">
+    <div class="qhead"><div class="qicon" id="qIcon"><svg class="i"><use href="#i-alert"/></svg></div>
+      <div><h3 id="qTitle"></h3><p id="qText"></p></div></div>
+    <div class="qlist" id="qList"></div>
+    <p class="qnext" id="qNext"></p>
+    <div class="qfoot"><span class="spacer"></span>
+      <button class="btn" id="qCancel">Cancel</button><button class="btn" id="qQuit">Quit anyway</button><button class="btn primary" id="qFix"></button></div>
+  </div>
+</div>
+
+<!-- an update, with what's new -->
+<div class="overlay" id="newsDlg">
+  <div class="modal" style="width:min(620px,100%)" role="dialog" aria-labelledby="nTitle">
+    <div class="qhead"><div class="qicon ok"><svg class="i"><use href="#i-up"/></svg></div>
+      <div><h3 id="nTitle"></h3><p id="nText"></p></div></div>
+    <div class="qlist news" id="nList"></div>
+    <div class="qfoot"><a href="#" id="nLink">Full change log</a><span class="spacer"></span>
+      <button class="btn" id="nSkip">Skip this version</button><button class="btn" id="nLater">Later</button>
+      <button class="btn primary" id="nGo">Update now</button></div>
   </div>
 </div>
 
@@ -734,7 +817,7 @@ function render() {
   $("#installTools").title = "Install " + [!t.svtplay && "svtplay-dl", !t.ffmpeg && "ffmpeg"].filter(Boolean).join(" and ")
     + (state.platform === "windows" ? " with winget" : " with Homebrew");
   chip.title = [t.svtplay, t.ffmpeg].filter(Boolean).join("\n") || "Click for settings";
-  if (state.quitAsk && !$("#askDlg").classList.contains("open")) askQuit();
+  if (state.quitAsk && !quitFlow.busy && Date.now() > (quitFlow.quiet || 0)) quitFlow();
 
   applyPlatform();
   autoOpenPicker();
@@ -743,6 +826,7 @@ function render() {
   renderUpdate();
   renderAppUpdate();
   renderFollow();
+  renderRecent();
 
   // footer
   fillSelect($("#quality"), state.presets.quality.map(v => ({ value: v, label: v })), s.quality);
@@ -818,7 +902,8 @@ function renderAppUpdate() {
     tell("svtplay-dl GUI isn't in your Applications folder, so it can't update itself. Quit it, drag it into Applications (the window that opens with the .dmg has an arrow showing where), and open it from there.");
   }
   $("#a_label").hidden = $("#a_row").hidden = !a.supported;
-  $("#appchip").hidden = !(a.supported && (a.available || a.running));
+  const skipped = a.available && a.latestVersion && a.latestVersion === state.settings.skip_app_version;
+  $("#appchip").hidden = !(a.supported && ((a.available && !skipped) || a.running));
   $("#apptext").textContent = a.running ? `Updating app… ${a.percent ?? 0}%` : `Update app to ${a.latest}`;
   $("#appchip").disabled = !!a.running;
   $("#a_inst").textContent = a.current || "–";
@@ -827,18 +912,19 @@ function renderAppUpdate() {
   else if (a.checking) { st.textContent = "Checking for updates…"; st.className = "st"; }
   else if (a.error) { st.textContent = a.error; st.className = "st err"; }
   else if (a.checkError) { st.textContent = a.checkError; st.className = "st err"; }
-  else if (a.available) { st.textContent = `Version ${a.latest} is available`; st.className = "st new"; }
+  else if (a.available) { st.textContent = `Version ${a.latest} is available${skipped ? " (you chose to skip it)" : ""}`; st.className = "st new"; }
   else if (a.checkedAt) { st.textContent = "Up to date"; st.className = "st"; }
   else { st.textContent = ""; st.className = "st"; }
   $("#a_update").hidden = !a.available || !!a.running;
   $("#a_check").disabled = !!(a.checking || a.running);
   if (a.error && a.error !== renderAppUpdate.lastErr) tell(a.error);
+  // once per session, show what's new in a newer version (unless it was skipped)
+  if (a.supported && a.available && !a.running && !skipped && !a.notInApplications && !renderAppUpdate.shown
+      && !document.querySelector(".overlay.open")) { renderAppUpdate.shown = true; showNews("app"); }
   renderAppUpdate.lastErr = a.error;
 }
 async function startAppUpdate() {
-  const a = state.appUpdate || {};
   document.querySelectorAll(".overlay.open").forEach(o => { if (o.id !== "offline" && o.id !== "askDlg") o.classList.remove("open"); });
-  if (!await ask(`Update svtplay-dl GUI to ${a.latest}? It downloads the new version, then closes and reopens by itself.`, "Update and restart", "Not now")) return;
   const r = await api("/api/app_update", {});
   if (!r.ok) return tell(r.message);
   toast("Downloading the update… the app will close and reopen by itself.");
@@ -853,7 +939,8 @@ function renderUpdate() {
   const u = state.update || {};
   const pill = $("#updchip");
   const handMade = u.method === "manual" && state.platform !== "linux";
-  pill.hidden = !((u.available || handMade) && !u.running);
+  const skipped = u.available && u.latest === state.settings.skip_tool_version;
+  pill.hidden = !(((u.available && !skipped) || handMade) && !u.running);
   $("#updtext").textContent = handMade ? "Update svtplay-dl" : `Update svtplay-dl to ${u.latest}`;
   // settings row
   $("#v_inst").textContent = u.installed ? `${u.installed}` : (state.tools.checking ? "…" : "not found");
@@ -861,7 +948,7 @@ function renderUpdate() {
   if (u.running) { st.textContent = "Updating…"; st.className = "st"; }
   else if (u.checking) { st.textContent = "Checking for updates…"; st.className = "st"; }
   else if (u.error) { st.textContent = u.error; st.className = "st err"; }
-  else if (u.available) { st.textContent = `Version ${u.latest} is available (${METHOD[u.method] || u.method})`; st.className = "st new"; }
+  else if (u.available) { st.textContent = `Version ${u.latest} is available (${METHOD[u.method] || u.method}${skipped ? ", you chose to skip it" : ""})`; st.className = "st new"; }
   else if (u.latest) { st.textContent = `Up to date (${METHOD[u.method] || u.method})`; st.className = "st"; }
   else if (u.method === "manual") { st.textContent = state.platform === "linux" ? "Installed by hand" : `Installed by hand, so it can't update itself. Click “${switchLabel()}” to get the current version`; st.className = "st new"; }
   else { st.textContent = ""; st.className = "st"; }
@@ -1181,7 +1268,7 @@ async function addText(text) {
   refresh();
 }
 $("#addBtn").onclick = () => addText($("#url").value);
-$("#url").addEventListener("keydown", e => { if (e.key === "Enter") addText($("#url").value); });
+$("#url").addEventListener("keydown", e => { if (e.key === "Enter" && !(rec.open && rec.sel >= 0)) { closeRecent(); addText($("#url").value); } });
 $("#pasteBtn").onclick = async () => {
   try { const t = await navigator.clipboard.readText(); $("#url").value = t; addText(t); }
   catch { $("#url").focus(); toast(`Press ${state && state.platform === "mac" ? "⌘V" : "Ctrl+V"} to paste into the box`); }
@@ -1206,12 +1293,14 @@ const saveQuick = () => api("/api/settings", { settings: {
 
 // ---------- footer ----------
 $("#allBtn").onclick = () => api("/api/download_all", {}).then(refresh);
-$("#updchip").onclick = startUpdate;
-$("#v_update").onclick = startUpdate;
+// svtplay-dl: show what's new first, unless this is a switch from a hand-made install or a retry
+const toolUpdate = e => (state.update.available && state.update.method !== "manual") ? showNews("tool") : startUpdate(e);
+$("#updchip").onclick = toolUpdate;
+$("#v_update").onclick = toolUpdate;
 $("#v_check").onclick = () => api("/api/update_check", {}).then(refresh);
 $("#a_check").onclick = () => api("/api/app_update_check", {}).then(refresh);
-$("#a_update").onclick = startAppUpdate;
-$("#appchip").onclick = startAppUpdate;
+$("#a_update").onclick = () => showNews("app");
+$("#appchip").onclick = () => showNews("app");
 $("#updClose").onclick = () => $("#updDlg").classList.remove("open");
 $("#netchip").onclick = () => api("/api/check_network", {}).then(refresh);
 $("#stopAllBtn").onclick = () => api("/api/stop_all", {}).then(refresh);
@@ -1226,24 +1315,198 @@ $("#folderBtn").onclick = async () => {
 $("#installTools").onclick = e => startUpdate(e, "tools_install");
 $("#toolchip").onclick = () => $("#settingsBtn").click();
 
-async function askQuit() {
-  const n = state.active || 0;
-  const yes = await ask(n ? `${n} download${n > 1 ? "s are" : " is"} still running. Stop ${n > 1 ? "them" : "it"} and quit?`
-                          : "Downloads are still queued. Stop them and quit?", "Stop and quit", "Keep downloading");
-  if (yes) await api("/api/quit", {}); else await api("/api/quit_cancel", {});
+// ---------- quitting ----------
+// Downloads still running? Ask first. Then, if followed shows wouldn't be checked with the app closed, say why.
+async function quitFlow() {
+  if (quitFlow.busy) return;
+  quitFlow.busy = true;
+  try {
+    const n = state ? state.active || 0 : 0;
+    if (state && (n || state.items.some(i => i.status === "waiting"))) {
+      const yes = await ask(n ? `${n} download${n > 1 ? "s are" : " is"} still running. Stop ${n > 1 ? "them" : "it"} and quit?`
+                              : "Downloads are still queued. Stop them and quit?", "Stop and quit", "Keep downloading");
+      if (!yes) return stayOpen();
+    }
+    let r;
+    try { r = await api("/api/quit_check", {}); } catch { r = { problems: [] }; }
+    if ((r.problems || []).length && !await quitDialog(r)) return stayOpen();
+    await api("/api/quit", {});
+    setTimeout(refresh, 800);
+  } finally { quitFlow.busy = false; }
 }
-$("#quitBtn").onclick = async () => {
-  if (state && (state.active || state.items.some(i => i.status === "waiting"))) return askQuit();
-  await api("/api/quit", {});
-  setTimeout(refresh, 800);
+async function stayOpen() {
+  quitFlow.quiet = Date.now() + 1500;   // a state already on its way may still say "quitting"
+  await api("/api/quit_cancel", {});
+}
+const FIXES = { turn_on: "Turn on", repair: "Fix", show: "Show", settings: "Settings" };
+function when(ts) { return new Date(ts * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }); }
+// Resolves true to quit, false to stay.
+function quitDialog(r) {
+  return new Promise(resolve => {
+    const done = v => { $("#quitDlg").classList.remove("open"); quitDialog.cancel = null; resolve(v); };
+    quitDialog.cancel = () => done(false);
+    const show = r => {
+      const ps = r.problems || [], n = ps.length;
+      const autoFix = ps.filter(p => p.fix === "turn_on" || p.fix === "repair");
+      $("#qIcon").className = "qicon" + (n ? "" : " ok");
+      $("#qIcon").innerHTML = n ? `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>` : icon("check");
+      $("#qTitle").textContent = !n ? "All set" : ps.length === 1 && ps[0].fix === "turn_on" ? "Followed shows won't be checked"
+                                                : "Some followed shows won't be checked";
+      $("#qText").textContent = !n ? "Checks run without the app open: your computer starts it for each one."
+        : `Closing the app is fine: checks normally run without it. But right now ${n === 1 ? "one problem" : n + " problems"} would stop them.`;
+      $("#qList").hidden = !n;
+      $("#qList").innerHTML = ps.map((p, i) => `<div class="qrow"><div><b>${esc(p.title)}</b><span>${esc(p.text)}</span></div>
+        ${FIXES[p.fix] ? `<button class="btn" data-qfix="${i}">${FIXES[p.fix]}</button>` : ""}</div>`).join("");
+      const names = r.nextShows || [];
+      $("#qNext").hidden = !r.next || autoFix.length > 0;
+      $("#qNext").textContent = r.next ? `Next check: ${when(r.next)}${names.length ? ` (${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""})` : ""}. The app starts by itself for it.` : "";
+      $("#qQuit").hidden = !n;
+      $("#qFix").hidden = n > 0 && !autoFix.length;
+      $("#qFix").textContent = !n ? "Quit" : autoFix.every(p => p.fix === "turn_on") ? "Turn on and quit" : "Fix and quit";
+      $("#qFix").onclick = async () => {
+        if (!n) return done(true);
+        $("#qFix").disabled = true;
+        try {
+          const f = await api("/api/quit_fix", {});
+          if (!f.ok) { tell(f.message); return show(await api("/api/quit_check", {})); }
+          done(true);
+        } finally { $("#qFix").disabled = false; }
+      };
+      $("#qList").onclick = async e => {
+        const b = e.target.closest("[data-qfix]"); if (!b) return;
+        const p = ps[+b.dataset.qfix];
+        if (p.fix === "turn_on" || p.fix === "repair") {
+          b.disabled = true;
+          const f = await api("/api/quit_fix", { only: [p.fix] });
+          if (!f.ok) tell(f.message);
+          return show(await api("/api/quit_check", {}));
+        }
+        done(false);
+        await refresh();
+        if (p.fix === "settings") return $("#settingsBtn").click();
+        openFollow("shows");   // open that show's settings, where its VPN is chosen
+        const i = state.follow.shows.findIndex(x => x.url === p.url);
+        const ed = document.querySelector(`[data-fedit="${i}"]`); if (ed) ed.click();
+      };
+    };
+    $("#qCancel").onclick = () => done(false);
+    $("#qQuit").onclick = () => done(true);
+    show(r);
+    openDlg("#quitDlg"); $("#qCancel").focus();
+  });
+}
+$("#quitBtn").onclick = () => quitFlow();
+
+// ---------- an update, with what's new ----------
+async function showNews(which) {
+  const app = which === "app";
+  const a = (app ? state.appUpdate : state.update) || {};
+  const ver = app ? (a.latestVersion || a.latest) : a.latest;
+  const mine = app ? state.appVersion : a.installed;
+  $("#nTitle").textContent = app ? `Version ${ver} is available` : `svtplay-dl ${ver} is available`;
+  $("#nText").textContent = `You have ${mine || "an older version"}. Here's what changed since then, so you can decide.`
+    + (app ? " Updating closes the app and opens the new version." : "");
+  $("#nList").innerHTML = `<div class="none">Getting the list of changes…</div>`;
+  $("#nLink").hidden = true;
+  const close = () => $("#newsDlg").classList.remove("open");
+  $("#nLater").onclick = close;
+  $("#nGo").onclick = e => { close(); app ? startAppUpdate() : startUpdate(e); };
+  $("#nSkip").onclick = async () => {
+    close();
+    await api("/api/skip_version", { which: app ? "app" : "tool", version: ver });
+    toast("Skipped. You'll hear about the next version."); refresh();
+  };
+  openDlg("#newsDlg"); $("#nGo").focus();
+  let r;
+  try { r = await api(app ? "/api/app_notes" : "/api/tool_notes", {}); } catch { r = { ok: false, message: "Couldn't get the list of changes." }; }
+  if (r.link) { $("#nLink").hidden = false; $("#nLink").dataset.ext = r.link; $("#nLink").textContent = app ? "Full change log" : "All svtplay-dl releases"; }
+  const notes = r.notes || [];
+  $("#nList").innerHTML = !r.ok ? `<div class="none">${esc(r.message)}</div>`
+    : !notes.length ? `<div class="none">There are no notes for this version. The link below has the full list.</div>`
+    : notes.map((n, i) => `<div class="rel"><div class="v"><b>${esc(n.version)}</b>${n.date ? `<small>${esc(n.date)}</small>` : ""}${i === 0 ? "<em>Newest</em>" : ""}</div>
+        ${n.items.length ? `<ul>${n.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<div style="font-size:13px;color:var(--muted)">No notes for this version.</div>`}</div>`).join("");
+}
+
+// ---------- recent links ----------
+const rec = { open: false, sel: -1, rows: [] };
+const KIND = { show: "Show", movie: "Movie", video: "Video" };
+function recentWhat(r) {
+  if (r.kind !== "show") return KIND[r.kind] || "";
+  return "Show" + (r.count > 0 ? ` · ${r.count} episode${r.count === 1 ? "" : "s"}` : r.count === -1 ? " · no episodes yet" : "");
+}
+function shortUrl(u) { return u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""); }
+function whenShort(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000), now = new Date(), y = new Date(now - 864e5);
+  if (d.toDateString() === now.toDateString()) return "Today " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+function recentRow(r, i, extra) {
+  const followed = (state.follow?.shows || []).some(x => x.url === r.url);
+  const what = recentWhat(r);
+  return `<div class="ritem${i === rec.sel && !extra ? " on" : ""}"${extra ? "" : ` role="option" aria-selected="${i === rec.sel}" data-ri="${i}"`}>
+    <span class="rthumb"${r.thumb ? ` style="background-image:url('${esc(r.thumb.replace(/'/g, "%27"))}')"` : ""}></span>
+    <span class="rtext"><b>${esc(r.title || slug(r.url))}</b><small>${esc(shortUrl(r.url))}${what ? " · " + esc(what) : ""}</small></span>
+    ${followed ? `<span class="rtag">Following</span>` : ""}<span class="rwhen">${esc(whenShort(r.at))}</span>
+    ${extra || `<button class="rx" type="button" data-rx="${esc(r.url)}" title="Remove from the list">${icon("x")}</button>`}</div>`;
+}
+function renderRecent() {
+  // the History tab of Automatic downloads
+  const all = (state && state.recent) || [];
+  $("#f_rclear").hidden = !all.length;
+  const hist = all.length ? all.map((r, i) => recentRow(r, i, `<button class="btn" data-ropen="${esc(r.url)}" style="height:30px;font-size:12.5px">Open</button>`)).join("")
+                          : `<div class="fempty">Links you add show up here.</div>`;
+  if ($("#f_recent").innerHTML !== hist) $("#f_recent").innerHTML = hist;
+  // the list under the link box
+  if (!rec.open) return;
+  const q = $("#url").value.trim().toLowerCase();
+  rec.rows = all.filter(r => !q || r.url.toLowerCase().includes(q) || (r.title || "").toLowerCase().includes(q));
+  if (!rec.rows.length) return closeRecent();
+  rec.sel = Math.min(rec.sel, rec.rows.length - 1);
+  const html = rec.rows.map((r, i) => recentRow(r, i)).join("");
+  if ($("#recentList").innerHTML !== html) $("#recentList").innerHTML = html;
+  $("#recent").hidden = false;
+  const on = $("#recentList .ritem.on"); if (on) on.scrollIntoView({ block: "nearest" });
+}
+function openRecent() { if (!state || !(state.recent || []).length) return; rec.open = true; rec.sel = -1; renderRecent(); }
+function closeRecent() { rec.open = false; rec.sel = -1; $("#recent").hidden = true; }
+function pickRecent(r) { closeRecent(); $("#url").value = r.url; addText(r.url); }
+$("#url").addEventListener("focus", () => { if (!$("#url").value) openRecent(); });
+$("#url").addEventListener("click", () => { if (!rec.open && !$("#url").value) openRecent(); });
+$("#url").addEventListener("blur", () => closeRecent());
+$("#url").addEventListener("input", () => {
+  if (/^https?:\/\/\S+$/i.test($("#url").value.trim()) && !rec.open) return;   // a pasted link: nothing to suggest
+  if (rec.open) { rec.sel = -1; renderRecent(); } else openRecent();
+});
+$("#url").addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { e.preventDefault(); if (!rec.open) return openRecent(); rec.sel = Math.min(rec.sel + 1, rec.rows.length - 1); renderRecent(); }
+  else if (e.key === "ArrowUp" && rec.open) { e.preventDefault(); rec.sel = Math.max(rec.sel - 1, -1); renderRecent(); }
+  else if (e.key === "Enter" && rec.open && rec.sel >= 0) { e.preventDefault(); pickRecent(rec.rows[rec.sel]); }
+  else if (e.key === "Escape" && rec.open) { e.stopPropagation(); closeRecent(); }
+});
+$("#recent").addEventListener("mousedown", async e => {
+  e.preventDefault();   // keep the focus in the link box
+  const x = e.target.closest("[data-rx]");
+  if (x) { await api("/api/recent_remove", { url: x.dataset.rx }); await refresh(); return renderRecent(); }
+  if (e.target.closest("#recentClear")) { closeRecent(); await api("/api/recent_clear", {}); return refresh(); }
+  const row = e.target.closest("[data-ri]"); if (row) pickRecent(rec.rows[+row.dataset.ri]);
+});
+$("#f_recent").onclick = e => {
+  const b = e.target.closest("[data-ropen]"); if (!b) return;
+  $("#followDlg").classList.remove("open"); addText(b.dataset.ropen);
+};
+$("#f_rclear").onclick = async () => {
+  if (!await ask("Clear the list of recent links?", "Clear")) return;
+  await api("/api/recent_clear", {}); refresh();
 };
 
 // ---------- dialogs ----------
 function openDlg(sel) { $(sel).classList.add("open"); }
 function closeDlg(el) { el.closest(".overlay").classList.remove("open"); }
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => closeDlg(b));
-document.querySelectorAll(".overlay").forEach(o => o.addEventListener("mousedown", e => { if (e.target !== o || o.id === "updDlg" || o.id === "offline") return; if (o.id === "askDlg") return ask.cancel && ask.cancel(); o.classList.remove("open"); }));
-addEventListener("keydown", e => { if (e.key === "Escape") { if (ask.cancel && $("#askDlg").classList.contains("open")) return ask.cancel(); document.querySelectorAll(".overlay.open").forEach(o => { if (o.id !== "updDlg" && o.id !== "offline") o.classList.remove("open"); }); } });
+document.querySelectorAll(".overlay").forEach(o => o.addEventListener("mousedown", e => { if (e.target !== o || o.id === "updDlg" || o.id === "offline") return; if (o.id === "askDlg") return ask.cancel && ask.cancel(); if (o.id === "quitDlg") return quitDialog.cancel && quitDialog.cancel(); o.classList.remove("open"); }));
+addEventListener("keydown", e => { if (e.key === "Escape") { if (ask.cancel && $("#askDlg").classList.contains("open")) return ask.cancel(); if (quitDialog.cancel) return quitDialog.cancel(); document.querySelectorAll(".overlay.open").forEach(o => { if (o.id !== "updDlg" && o.id !== "offline") o.classList.remove("open"); }); } });
 $("#logCopy").onclick = () => navigator.clipboard.writeText($("#logText").textContent).then(() => toast("Log copied"));
 
 const S = { s_path: "svtplay_path", s_parallel: "max_parallel", s_template: "filename_template", s_proxy: "proxy", s_extra: "extra_args",

@@ -201,6 +201,8 @@ class Settings:
     extra_args: str = ""              # free text, split like a shell would
     tv4_token: str = ""               # --token, only for TV4 Play links
     chapters: bool = False            # --chapters
+    skip_app_version: str = ""        # "Skip this version" in the app update window
+    skip_tool_version: str = ""       # the same for svtplay-dl
     fetch_qualities_on_add: bool = True
     expand_series: bool = False
     series_last: int = 0              # 0 = all episodes, else --all-last N

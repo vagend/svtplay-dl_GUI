@@ -53,6 +53,9 @@ winget on Windows. (If the Mac doesn't have Homebrew yet, install it from https:
   (Versions before 1.1.0 can't do this yet: download 1.1.0 by hand once.)
 - **svtplay-dl:** a green "Update svtplay-dl to …" button appears in the app when a newer version
   is out. It updates through Homebrew, winget or pip, whichever installed it.
+- **See what's new first.** Before either update, a window lists what changed since your version
+  (the app's list is in [CHANGELOG.md](CHANGELOG.md)). Choose **Update now**, **Later**, or
+  **Skip this version**: a skipped version stops asking, and the next one shows up as usual.
 
 ## Saving to a network folder
 
@@ -167,8 +170,15 @@ shown), checks them, and disconnects. Shows that use the same connection are che
 Close the window to quit. If downloads are running, the app asks first: keep downloading, or stop
 them and quit. The power button at the top right does the same.
 
+Closing doesn't stop automatic downloads: your computer starts the app by itself for each check.
+If something would stop those checks (automatic downloads switched off, the computer's schedule
+missing, svtplay-dl not installed, or a show's VPN that you turn on yourself), the app tells you
+when you quit, and most of these can be fixed right there.
+
 ## Features
 
+- **Recent links:** click the empty link box (or press the down arrow) to pick one of your last
+  20 links. They're also in the History tab of the clock window.
 - Paste one or many links (Paste button, ⌘V or Ctrl+V anywhere, Enter), or drag a link onto the window.
 - **Movies**: paste the movie's own page (no need to press play first and copy that link). It's
   added as one download, ready to go.

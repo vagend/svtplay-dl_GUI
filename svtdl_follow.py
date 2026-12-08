@@ -301,9 +301,13 @@ def due_shows(d: dict, now: Optional[float] = None) -> list:
 
 def next_check(d: dict, now: Optional[float] = None) -> float:
     """When the next check starts (0 if there is none)."""
+    return _next_slot(plan(d), now)
+
+
+def _next_slot(the_plan: list, now: Optional[float] = None) -> float:
     now = now or time.time()
     best = 0.0
-    for t, days in plan(d):
+    for t, days in the_plan:
         h, m = _parse_time(t)
         lt = time.localtime(now)
         for ahead in range(8):
@@ -769,3 +773,59 @@ def notify(title: str, text: str) -> None:
         return
     q = lambda s: '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
     _run(["osascript", "-e", f"display notification {q(text)} with title {q(title)}"], timeout=10)
+
+
+def warnings(now: Optional[float] = None) -> dict:
+    """Why followed shows wouldn't be checked once the app is closed, for the question when quitting.
+    {"problems": [{"fix": "turn_on"|"repair"|"show"|"", "title", "text", "url"?}], "next": ts, "nextShows": [title…]}"""
+    now = now or time.time()
+    d = load()
+    out: list = []
+    live = [s for s in d["shows"] if show_state(s) != "ended"]
+    if not live:
+        return {"problems": [], "next": 0, "nextShows": []}
+    u = usual(d)
+    n = len(live)
+    if not u["enabled"]:
+        out.append({"fix": "turn_on", "title": "Automatic downloads are switched off",
+                    "text": f"You follow {n} show{'s' if n != 1 else ''}, but nothing checks for new episodes."})
+        return {"problems": out, "next": 0, "nextShows": []}
+    prob = location_problem()
+    if prob:
+        out.append({"fix": "", "title": "The computer can't start the app from where it is", "text": prob})
+    elif supported():
+        have = installed()
+        if not have:
+            out.append({"fix": "repair", "title": "The computer's schedule is missing",
+                        "text": "Automatic downloads are on, but the computer has no scheduled checks, so none would run."})
+        elif have[0] != program_args()[0]:
+            out.append({"fix": "repair", "title": "The schedule starts another copy of the app",
+                        "text": f"It points at {have[0]}, not this one."})
+        elif installed_plan() not in (None, plan(d)):
+            out.append({"fix": "repair", "title": "The computer's schedule is out of date",
+                        "text": "Some shows' days or times changed since it was set up."})
+    conns = {c["id"]: c for c in d.get("connections") or []}
+    for s in live:
+        c = conns.get(s.get("via") or "")
+        if not c or c.get("kind") != "command" or c.get("connect"):
+            continue
+        w = show_when(s, d)
+        nxt = _next_slot([(t, w["days"]) for t in w["times"]], now)
+        if not nxt or nxt - now > 24 * 3600:   # only the checks coming up soon
+            continue
+        if show_state(s, date.fromtimestamp(nxt)) != "active":
+            continue
+        when = time.strftime("%a %H:%M", time.localtime(nxt))
+        out.append({"fix": "show", "url": s.get("url"),
+                    "title": f"{s.get('title') or s.get('url')}: its VPN is one you turn on yourself",
+                    "text": f"Turn on {c.get('name') or 'the VPN'} before {when}, or that check is skipped."})
+    nxt = next_check(d, now)
+    names = []
+    if nxt:
+        lt = time.localtime(nxt)
+        day, hm = DAYS[lt.tm_wday], time.strftime("%H:%M", lt)
+        titles = {x.get("url"): x.get("title") or x.get("url") for x in d["shows"]}
+        for w in week(d):
+            if w["day"] == day and w["time"] == hm:
+                names = [titles.get(x, x) for x in w["shows"]]
+    return {"problems": out, "next": nxt, "nextShows": names}

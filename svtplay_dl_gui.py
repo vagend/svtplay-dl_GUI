@@ -242,6 +242,54 @@ def check_tv4_token(token: str, proxy: str = "") -> dict:
     return {"ok": True, "message": "TV4 accepted the token: TV4 Play links will use your account." + until}
 
 
+def _get_text(url: str) -> str:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "svtplay-dl-gui"}),
+                                timeout=15) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def parse_changelog(text: str) -> list:
+    """CHANGELOG.md: "## 1.5.0 (2026-12-08)" headings, each followed by "- " lines.
+    Returns [{"version", "date", "items": [...]}], newest first."""
+    out: list = []
+    for line in text.splitlines():
+        m = re.match(r"^#{2,3}\s*v?(\d+(?:\.\d+)+)\s*(?:[(\u2013\u2014-]\s*([^)]*?)\)?)?\s*$", line)
+        if m:
+            out.append({"version": m.group(1), "date": (m.group(2) or "").strip(), "items": []})
+        elif out and re.match(r"^\s*[-*]\s+", line):
+            out[-1]["items"].append(re.sub(r"^\s*[-*]\s+", "", line).strip())
+        elif out and line.strip() and out[-1]["items"] and line.startswith("  "):
+            out[-1]["items"][-1] += " " + line.strip()   # a bullet wrapped onto the next line
+    return out
+
+
+SVTPLAY_RELEASES = "https://api.github.com/repos/spaam/svtplay-dl/releases?per_page=40"
+
+
+def tool_notes(installed: str, latest: str) -> dict:
+    """svtplay-dl's release notes for the versions between the installed one and the latest."""
+    link = "https://github.com/spaam/svtplay-dl/releases"
+    try:
+        rels = _get_json(os.environ.get("SVTDL_GUI_TOOL_RELEASES") or SVTPLAY_RELEASES)
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "message": f"Couldn't get svtplay-dl's release notes: {e}", "link": link}
+    mine, newest = version_tuple(installed), version_tuple(latest) or (999,)
+    notes = []
+    for r in rels if isinstance(rels, list) else []:
+        v = version_tuple(r.get("tag_name") or r.get("name") or "")
+        if not v or not (mine < v <= newest):
+            continue
+        items = []
+        for line in (r.get("body") or "").splitlines():
+            line = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line)        # [text](link) -> text
+            line = re.sub(r"\*\*|__|`", "", line)
+            if re.match(r"^\s*[-*]\s+", line):
+                items.append(re.sub(r"^\s*[-*]\s+", "", line).strip())
+        notes.append({"version": ".".join(map(str, v)), "date": (r.get("published_at") or "")[:10], "items": items})
+    notes.sort(key=lambda n: version_tuple(n["version"]), reverse=True)
+    return {"ok": True, "notes": notes, "link": link}
+
+
 def version_tuple(v: str) -> tuple:
     m = re.search(r"\d+(?:\.\d+)*", v or "")
     return tuple(int(x) for x in m.group(0).split(".")) if m else ()
@@ -356,9 +404,23 @@ class AppUpdater:
                                                 and not str(app_bundle()).startswith(("/Applications/",
                                                                                       str(Path.home() / "Applications") + "/")))}
         self.asset: dict = {}
+        self.commit = "main"
 
     def snapshot(self) -> dict:
         return dict(self.state)
+
+    def notes(self) -> dict:
+        """What changed between this version and the newest, from CHANGELOG.md in the repo."""
+        link = f"https://github.com/{APP_REPO}/blob/main/CHANGELOG.md" if APP_REPO else ""
+        try:
+            text = _get_text(os.environ.get("SVTDL_GUI_CHANGELOG")
+                             or f"https://raw.githubusercontent.com/{APP_REPO}/{self.commit}/CHANGELOG.md")
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "message": f"Couldn't get the list of changes: {e}", "link": link}
+        newest = version_tuple(self.state.get("latestVersion") or "") or (999,)
+        mine = version_tuple(APP_VERSION)
+        notes = [n for n in parse_changelog(text) if mine < version_tuple(n["version"]) <= newest]
+        return {"ok": True, "notes": notes, "link": link}
 
     def check(self) -> None:
         if not self.state["supported"] or self.state["checking"] or self.state["running"]:
@@ -375,7 +437,8 @@ class AppUpdater:
                 if m and asset:
                     latest = (version_tuple(m.group(1)), int(m.group(2)))
                     self.asset = asset
-                    self.state.update(latest=f"{m.group(1)} (build {m.group(2)})",
+                    self.commit = rel.get("target_commitish") or "main"
+                    self.state.update(latest=f"{m.group(1)} (build {m.group(2)})", latestVersion=m.group(1),
                                       available=latest > (version_tuple(APP_VERSION), APP_BUILD))
             except Exception as e:  # noqa: BLE001
                 self.state["checkError"] = f"Couldn't check for app updates: {e}"
@@ -1114,7 +1177,8 @@ class App:
         self.net: dict = {"checking": True}
         self._net_lock = threading.Lock()
         self.last_seen = time.time()   # last time the window asked for state
-        self.quit_ask = False          # the window was closed while downloads were running
+        self.quit_ask = False          # the window was closed while downloads were running ("follow": shows won't be checked)
+        self.recent: list = load_recent()
         self.quitting = False
         self.updater = Updater(self)
         self.app_updater = AppUpdater(self)
@@ -1195,7 +1259,65 @@ class App:
                 "appVersion": self.app_updater.state["current"],
                 "appUpdate": self.app_updater.snapshot(),
                 "follow": self._follow_cache(),
+                "recent": [dict(r) for r in self.recent],
             }
+
+    # ----- recent links -------------------------------------------------------
+    def remember(self, url: str) -> None:
+        """A link was added: put it first in the recent list (under the lock)."""
+        old = next((r for r in self.recent if r.get("url") == url), None)
+        entry = dict(old or {"url": url, "title": "", "thumb": "", "kind": "", "count": 0})
+        entry["at"] = time.time()
+        self.recent = [entry] + [r for r in self.recent if r.get("url") != url][:RECENT_MAX - 1]
+        save_recent(self.recent)
+
+    def note_recent(self, it: "Item", **kw) -> None:
+        """Fill in what was found for a recent link: its title, picture, and whether it's a show (under the lock)."""
+        url = getattr(it, "recent_url", "")
+        r = next((r for r in self.recent if r.get("url") == url), None) if url else None
+        if not r:
+            return
+        kw.setdefault("title", it.page_title or "")
+        kw.setdefault("thumb", it.thumb or "")
+        changed = False
+        for k, v in kw.items():
+            if v and r.get(k) != v:
+                r[k] = v
+                changed = True
+        if changed:
+            save_recent(self.recent)
+
+    # ----- warning when quitting --------------------------------------------
+    def quit_check(self) -> dict:
+        """Why followed shows wouldn't be checked after quitting (an empty list: all is well)."""
+        try:
+            w = follow.warnings()
+        except Exception as e:  # noqa: BLE001
+            print("quit check:", e)
+            return {"problems": [], "next": 0, "nextShows": []}
+        with self.lock:
+            missing = not self.svtplay_cmd and not self.tools.get("checking")
+        if missing and (w["problems"] or w["next"]):
+            w["problems"].append({"fix": "settings", "title": "svtplay-dl isn't installed",
+                                  "text": "The checks use svtplay-dl to find and download new episodes."})
+        return w
+
+    def quit_fix(self, only: Optional[list] = None) -> dict:
+        errs = []
+        for p in self.quit_check()["problems"]:
+            if only and p["fix"] not in only:
+                continue
+            if p["fix"] == "turn_on":
+                u = follow.usual(follow.load())
+                r = follow.set_schedule(True, u["times"], u["days"])
+                if not r.get("ok"):
+                    errs.append(r.get("message", ""))
+            elif p["fix"] == "repair":
+                e = follow.sync()
+                if e:
+                    errs.append(e)
+        self._fcache = None
+        return {"ok": not errs, "message": " ".join(errs)}
 
     def _follow_cache(self) -> dict:
         # the page asks for state twice a second: read the file again only when it has changed
@@ -1242,14 +1364,18 @@ class App:
             existing = {it.url for it in self.items}
             added = 0
             for u in urls:
+                self.remember(u)
                 if u in existing:
                     continue
                 existing.add(u)
                 added += 1
                 if series or is_show_page(u):
-                    self._expand(u)
+                    it = self._expand(u)
                 else:
-                    self._add_item(u)
+                    it = self._add_item(u)
+                it.recent_url = u
+                if not getattr(it, "show_url", ""):
+                    self.note_recent(it, kind="video")
         if not added:
             return {"ok": False, "message": "That link is already in the list."}
         return {"ok": True, "added": added}
@@ -1271,6 +1397,7 @@ class App:
                     it.page_title = clean_site_title(meta["title"])
                 if meta.get("image"):
                     it.thumb = meta["image"]
+                self.note_recent(it)
         threading.Thread(target=work, daemon=True).start()
 
     def _fetch_qualities(self, it: Item) -> None:
@@ -1305,10 +1432,11 @@ class App:
                         it.set("new", (f"{len(rows)} streams available" if len(rows) != 1 else "1 stream available") if rows else "")
         threading.Thread(target=work, daemon=True).start()
 
-    def _expand(self, url: str) -> None:
+    def _expand(self, url: str) -> "Item":
         holder = self._add_item(url, fetch=False)
         holder.show_url = url
         self._search(holder)
+        return holder
 
     def _search(self, holder: Item) -> None:
         """Ask svtplay-dl for a show's episodes. The show link itself is never downloaded as a video
@@ -1355,6 +1483,7 @@ class App:
                     holder.url = found[0]
                     holder.follow_url = url if show_page else ""
                     holder.show_url = ""
+                    self.note_recent(holder, kind="movie" if show_page else "video")
                     holder.set("new", "")
                     if self.settings.fetch_qualities_on_add:
                         self._fetch_qualities(holder)
@@ -1366,6 +1495,7 @@ class App:
                     holder.episodes.append({"n": n, "url": u, "title": "", "thumb": "", "season": se,
                                             "episode": ep, "inList": u in existing})
                 order_episodes(holder.episodes)
+                self.note_recent(holder, kind="show", count=len(found) or -1)
                 holder.set("picking", f"{len(found)} episodes found" if len(found) > 1 else
                            ("1 episode found" if found else "No episodes yet: you can follow it"))
                 self._fetch_episode_meta(holder)
@@ -1523,7 +1653,10 @@ class App:
             return {"ok": True, "folder": folder}
         if name == "open_url":   # links in the page open in the real browser
             url = str(data.get("url", ""))
-            if urlparse(url).netloc.lower() in ("svtplay-dl.se", "www.tv4play.se", "tv4play.se"):
+            host, path = urlparse(url).netloc.lower(), urlparse(url).path
+            if host in ("svtplay-dl.se", "www.tv4play.se", "tv4play.se") or (
+                    host == "github.com" and (path.startswith("/spaam/svtplay-dl/")
+                                              or (APP_REPO and path.startswith(f"/{APP_REPO}/")))):
                 webbrowser.open(url)
             return {"ok": True}
         if name == "tv4_check":   # (a network request: not under the lock)
@@ -1609,6 +1742,31 @@ class App:
             return {"ok": True, "log": lines or ["No scheduled check has run yet."]}
         if name == "quit_cancel":
             self.quit_ask = False
+            return {"ok": True}
+        if name == "quit_check":
+            return {"ok": True, **self.quit_check()}
+        if name == "quit_fix":
+            return self.quit_fix(data.get("only"))
+        if name == "recent_remove":
+            with self.lock:
+                self.recent = [r for r in self.recent if r.get("url") != data.get("url")]
+                save_recent(self.recent)
+            return {"ok": True}
+        if name == "recent_clear":
+            with self.lock:
+                self.recent = []
+                save_recent(self.recent)
+            return {"ok": True}
+        if name == "app_notes":
+            return self.app_updater.notes()
+        if name == "tool_notes":
+            u = self.updater.state
+            return tool_notes(u.get("installed", ""), u.get("latest", ""))
+        if name == "skip_version":   # "Skip this version" ("" undoes it)
+            with self.lock:
+                key = "skip_tool_version" if data.get("which") == "tool" else "skip_app_version"
+                setattr(self.settings, key, str(data.get("version", "")))
+                self.settings.save()
             return {"ok": True}
         with self.lock:
             it = self.find(int(data.get("id", 0))) if "id" in data else None
@@ -1962,6 +2120,29 @@ def open_window(url: str) -> None:
     webbrowser.open(url)
 
 
+RECENT_MAX = 20
+
+
+def recent_path() -> Path:
+    return core.settings_path().parent / "recent.json"
+
+
+def load_recent() -> list:
+    try:
+        data = json.loads(recent_path().read_text(encoding="utf-8"))
+        return [r for r in data if isinstance(r, dict) and r.get("url")][:RECENT_MAX] if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def save_recent(items: list) -> None:
+    try:
+        recent_path().parent.mkdir(parents=True, exist_ok=True)
+        recent_path().write_text(json.dumps(items[:RECENT_MAX], ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def instance_file() -> Path:
     return core.settings_path().parent / "instance.json"
 
@@ -1981,10 +2162,15 @@ def running_instance() -> Optional[str]:
 
 def on_closing() -> bool:
     """The window's close button. Returning False keeps the window open."""
-    if APP is None or APP.quitting or not APP.busy():
+    if APP is None or APP.quitting:
         return True
-    APP.quit_ask = True   # the page asks "stop the downloads and quit?"
-    return False
+    if APP.busy():
+        APP.quit_ask = True   # the page asks "stop the downloads and quit?"
+        return False
+    if APP.quit_check()["problems"]:
+        APP.quit_ask = "follow"   # the page says why followed shows wouldn't be checked
+        return False
+    return True
 
 
 def log_to_file() -> None:

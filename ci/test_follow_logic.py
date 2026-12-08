@@ -127,5 +127,41 @@ check("socks5://user:secret@no.example:1080" in args, "the proxy is passed to sv
 log = follow.log_path().read_text(encoding="utf-8")
 check("secret" not in log and "<hidden>@no.example" in log, "the proxy password isn't in the log")
 
+# --- the warning when quitting -------------------------------------------------------------------
+for x in follow.load()["shows"]:
+    follow.unfollow(x["url"])
+check(follow.warnings()["problems"] == [], "no followed shows: nothing to warn about")
+follow.follow("https://www.svtplay.se/varning", "Warned", "", [])
+follow.set_schedule(False, ["07:00"], [])
+check([p["fix"] for p in follow.warnings()["problems"]] == ["turn_on"], "switched off while following a show: warned")
+follow.set_schedule(True, ["07:00"], [])
+w = follow.warnings()
+check(w["problems"] == [] and w["next"] and w["nextShows"] == ["Warned"], f"switched on: no warning, next check named: {w}")
+os.remove(work / "scheduler.json")
+check([p["fix"] for p in follow.warnings()["problems"]] == ["repair"], "the computer's schedule went missing: warned")
+check(follow.sync() == "" and follow.warnings()["problems"] == [], "fixing it puts the schedule back")
+soon = time.localtime(time.time() + 3 * 3600)
+manual = follow.save_connection({"name": "My VPN", "kind": "command", "country": "SE"})
+follow.follow("https://www.svtplay.se/vpn", "Needs VPN", "", [], opts={
+    "via": manual["id"], "when": {"days": [], "times": [time.strftime("%H:%M", soon)]}})
+ps = follow.warnings()["problems"]
+check([p["fix"] for p in ps] == ["show"] and "My VPN" in ps[0]["text"], f"a VPN you turn on yourself, checked soon: warned ({ps})")
+follow.edit_show("https://www.svtplay.se/vpn", {"via": ""})
+check(follow.warnings()["problems"] == [], "without the VPN: no warning")
+
+# --- what's new -----------------------------------------------------------------------------------
+notes = gui.parse_changelog((Path(__file__).resolve().parents[1] / "CHANGELOG.md").read_text(encoding="utf-8"))
+check(bool(notes) and all(n["items"] for n in notes),
+      "every version in CHANGELOG.md has notes")
+top = (Path(__file__).resolve().parents[1] / "VERSION").read_text().strip()
+check(notes[0]["version"] == top, f"CHANGELOG.md starts with this version ({top})")
+rels = work / "releases.json"
+rels.write_text(json.dumps([{"tag_name": "4.110", "published_at": "2026-12-01T00:00:00Z", "body": "- Fixed [tv4](http://x) login\n* **New** thing"},
+                            {"tag_name": "4.100", "body": "- old"}, {"tag_name": "4.90", "body": "- older"}]))
+os.environ["SVTDL_GUI_TOOL_RELEASES"] = rels.as_uri()
+tn = gui.tool_notes("4.95", "4.110")
+check(tn["ok"] and [n["version"] for n in tn["notes"]] == ["4.110", "4.100"] and tn["notes"][0]["items"] == ["Fixed tv4 login", "New thing"],
+      f"svtplay-dl notes between the installed and the latest version: {tn}")
+
 print("\nAll follow checks passed." if not failed else f"\n{len(failed)} checks failed.")
 sys.exit(1 if failed else 0)
