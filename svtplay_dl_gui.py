@@ -126,10 +126,51 @@ def fetch_page_meta(url: str, timeout: float = 10) -> dict:
     return meta
 
 
+# Where am I? Several free services, tried in turn: VPN exit addresses are shared by thousands of
+# people, so the services that count lookups per address often refuse them (rate limits, "VPN
+# blocked"). Cloudflare's trace page has no limit and is tried before the end; it only gives the
+# country, so the ones with a city and provider name come first.
 GEO_URLS = [u for u in os.environ.get("SVTDL_GUI_GEO_URL", "").split(",") if u] or [
-    "https://ipinfo.io/json",      # free without a key, 1,000 lookups/day
-    "https://ipapi.co/json/",      # fallback
+    "https://ipinfo.io/json",                      # free without a key, 1,000 lookups/day
+    "https://ipwho.is/",                           # free, no key
+    "https://www.cloudflare.com/cdn-cgi/trace",    # never rate-limited, country only
+    "https://ipapi.co/json/",
+    "https://free.freeipapi.com/api/json",
+    "https://api.country.is/",                     # country only
 ]
+
+
+def _geo_parse(body: str) -> dict:
+    """Read any of the services' answers into {"ip", "country", "city", "org"}, or {"error": why}."""
+    body = (body or "").strip()
+    if body.startswith("{"):
+        try:
+            data = json.loads(body)
+        except ValueError:
+            return {"error": "bad answer"}
+        if not isinstance(data, dict):
+            return {"error": "bad answer"}
+        if data.get("bogon") or data.get("success") is False or data.get("status") == "fail" \
+                or (data.get("error") and not data.get("ip")):
+            err = data.get("reason") or data.get("message") or data.get("error") or "no answer"
+            if isinstance(err, dict):
+                err = err.get("title") or err.get("message") or "no answer"
+            return {"error": str(err)}
+        code = next((str(v) for v in (data.get("country"), data.get("country_code"), data.get("countryCode"))
+                     if isinstance(v, str) and len(v) == 2), "")
+        conn = data.get("connection") if isinstance(data.get("connection"), dict) else {}
+        out = {"ip": str(data.get("ip") or data.get("ipAddress") or data.get("query") or ""),
+               "country": code.upper(),
+               "city": str(data.get("city") or data.get("cityName") or ""),
+               "org": str(data.get("org") or data.get("org_name") or conn.get("org") or conn.get("isp") or "")}
+    else:   # Cloudflare's trace page: key=value lines
+        kv = dict(line.split("=", 1) for line in body.splitlines() if "=" in line)
+        out = {"ip": kv.get("ip", ""), "country": kv.get("loc", "").upper(), "city": "", "org": ""}
+        if not kv:
+            return {"error": (body.splitlines() or ["no answer"])[0][:120]}
+    if not re.fullmatch(r"[A-Z]{2}", out["country"]) or out["country"] in ("XX", "T1"):   # unknown / Tor
+        return {"error": "the service didn't know the country"}
+    return out
 
 
 def check_public_location(proxy: str = "") -> dict:
@@ -139,16 +180,17 @@ def check_public_location(proxy: str = "") -> dict:
     if proxy.startswith("socks5://"):
         proxy = proxy.replace("socks5://", "socks5h://", 1)   # same as svtplay-dl: DNS via the proxy
     curl = shutil.which("curl") or ("/usr/bin/curl" if Path("/usr/bin/curl").exists() else None)
-    last_err = ""
+    errors = []
     for url in GEO_URLS:
+        host = urlparse(url).netloc or url
         try:
             if curl:
-                cmd = [curl, "-sS", "-m", "12", "-H", "Accept: application/json", "-A", "svtplay-dl-gui"]
+                cmd = [curl, "-sS", "-L", "-m", "8", "-H", "Accept: application/json", "-A", "svtplay-dl-gui"]
                 if proxy:
                     cmd += ["--proxy", proxy]
-                r = subprocess.run(cmd + [url], capture_output=True, text=True, timeout=20, **core._popen_flags())
+                r = subprocess.run(cmd + [url], capture_output=True, text=True, timeout=15, **core._popen_flags())
                 if r.returncode != 0:
-                    last_err = (r.stderr.strip().splitlines() or [f"curl exit {r.returncode}"])[-1]
+                    errors.append(f"{host}: " + (r.stderr.strip().splitlines() or [f"curl exit {r.returncode}"])[-1])
                     continue
                 body = r.stdout
             else:
@@ -156,24 +198,20 @@ def check_public_location(proxy: str = "") -> dict:
                     return {"error": "Checking through a SOCKS proxy needs curl"}
                 handlers = [urllib.request.ProxyHandler({"http": proxy, "https": proxy})] if proxy else []
                 opener = urllib.request.build_opener(*handlers)
-                with opener.open(urllib.request.Request(url, headers={"User-Agent": "svtplay-dl-gui"}), timeout=12) as resp:
+                with opener.open(urllib.request.Request(url, headers={"User-Agent": "svtplay-dl-gui",
+                                                                      "Accept": "application/json"}), timeout=8) as resp:
                     body = resp.read().decode("utf-8", "replace")
-            data = json.loads(body)
-        except Exception as e:  # network errors, bad JSON
-            last_err = str(e)
+        except Exception as e:  # network errors
+            errors.append(f"{host}: {e}")
             continue
-        if not isinstance(data, dict) or data.get("error") or data.get("bogon"):
-            last_err = str(data.get("reason") or data.get("error") or "no answer") if isinstance(data, dict) else "bad answer"
+        res = _geo_parse(body)
+        if res.get("error"):
+            errors.append(f"{host}: {res['error']}")
             continue
-        code = (data.get("country") if len(str(data.get("country", ""))) == 2 else data.get("country_code")) or ""
-        return {
-            "ip": data.get("ip", ""),
-            "country": str(code).upper(),
-            "city": data.get("city", ""),
-            "org": data.get("org", "") or data.get("org_name", ""),
-            "via": "proxy" if proxy else "direct",
-        }
-    return {"error": last_err or "Couldn't reach the location service"}
+        res["via"] = "proxy" if proxy else "direct"
+        res["source"] = host
+        return res
+    return {"error": "; ".join(errors) or "Couldn't reach the location service"}
 
 
 # ==========================================================================
@@ -1202,6 +1240,9 @@ class App:
         def work():
             try:
                 res = check_public_location(proxy)
+                if res.get("error"):   # e.g. a VPN still connecting: try once more before giving up
+                    time.sleep(15)
+                    res = check_public_location(proxy)
                 res["checkedAt"] = time.time()
                 with self.lock:
                     self.net = {**res, "checking": False}

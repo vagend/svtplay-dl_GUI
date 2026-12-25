@@ -106,6 +106,7 @@ se = follow.save_connection({"name": "SE VPN", "kind": "command", "country": "SE
 no = follow.save_connection({"name": "NO VPN", "kind": "command", "country": "NO", "connect": f'{py} "print(1)"'})
 px = follow.save_connection({"name": "NO proxy", "kind": "proxy", "country": "NO", "proxy": "socks5://user:secret@no.example:1080"})
 check(len({se["id"], no["id"], px["id"]}) == 3, "each connection gets its own id")
+real_check_location = gui.check_public_location
 gui.check_public_location = lambda proxy="": {"ip": "x", "country": ("SE" if flag.exists() else "NO" if "no.example" in proxy else "US")}
 gui.fetch_page_meta = lambda url, timeout=10: {}
 real_connect = gui.connect
@@ -162,6 +163,21 @@ os.environ["SVTDL_GUI_TOOL_RELEASES"] = rels.as_uri()
 tn = gui.tool_notes("4.95", "4.110")
 check(tn["ok"] and [n["version"] for n in tn["notes"]] == ["4.110", "4.100"] and tn["notes"][0]["items"] == ["Fixed tv4 login", "New thing"],
       f"svtplay-dl notes between the installed and the latest version: {tn}")
+
+# --- where am I? (the location chip and the VPN country check) -----------------------------------
+check(gui._geo_parse('{"ip":"1.2.3.4","country":"NO","city":"Oslo","org":"AS9009 M247"}')["country"] == "NO", "ipinfo's answer")
+check(gui._geo_parse('{"ip":"1.2.3.4","success":true,"country_code":"NO","connection":{"org":"M247"}}')["org"] == "M247", "ipwho.is's answer")
+check(gui._geo_parse("fl=1\nip=1.2.3.4\nloc=NO\nwarp=off")["country"] == "NO", "Cloudflare's answer")
+check(gui._geo_parse('{"ipAddress":"1.2.3.4","countryCode":"NO","cityName":"Oslo"}')["city"] == "Oslo", "freeipapi's answer")
+check("error" in gui._geo_parse('{"status":429,"error":{"title":"Rate limit exceeded"}}'), "a rate limit is an error")
+check("error" in gui._geo_parse('{"error":true,"reason":"RateLimited"}'), "ipapi.co's rate limit is an error")
+check("error" in gui._geo_parse("Too Many Requests"), "a plain-text refusal is an error")
+limited, trace = work / "limited.json", work / "trace.txt"
+limited.write_text('{"status":429,"error":{"title":"Rate limit exceeded"}}')
+trace.write_text("ip=185.1.2.3\nloc=NO\n")
+gui.GEO_URLS = [limited.as_uri(), (work / "missing.json").as_uri(), trace.as_uri()]
+loc = real_check_location()
+check(loc.get("country") == "NO", f"a VPN address the first services refuse is still found in Norway: {loc}")
 
 print("\nAll follow checks passed." if not failed else f"\n{len(failed)} checks failed.")
 sys.exit(1 if failed else 0)

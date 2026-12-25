@@ -881,7 +881,7 @@ function renderNet() {
   if (n.error) {
     $("#netflag").textContent = "🌐"; $("#nettext").textContent = "Location unknown";
     chip.className = "chip netchip warn" + (n.checking ? " checking" : "");
-    chip.title = "Couldn't check where downloads come from: " + n.error + "\nClick to try again.";
+    chip.title = "Couldn't check where downloads come from. The services said:\n" + n.error.split("; ").join("\n") + "\nClick to try again.";
     return;
   }
   const name = countryName(n.country);

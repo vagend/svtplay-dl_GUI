@@ -2,6 +2,10 @@
 
 The app shows the part of this list that's newer than your version before you update.
 
+## 1.5.1 (2026-12-25)
+- Fixed "Location unknown" with a VPN on: VPN addresses are often refused by the location service, so the app now asks several services in turn, including Cloudflare's, which has no limit. If the check still fails (for example while the VPN is connecting), it tries again after a few seconds.
+- The tooltip on "Location unknown" shows what each service answered.
+
 ## 1.5.0 (2026-12-08)
 - Quitting warns you when followed shows wouldn't be checked: automatic downloads switched off, the computer's schedule missing or out of date, svtplay-dl not installed, or a VPN you have to turn on yourself. Most of these can be fixed right in the warning.
 - Recent links: click the empty link box (or press the down arrow) to pick a link you used before. They're also listed in the History tab of Automatic downloads.
